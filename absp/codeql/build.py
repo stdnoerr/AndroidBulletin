@@ -80,6 +80,17 @@ def build_database(
         log.warning("no compatible JDK found; relying on system javac "
                     "(CodeQL needs <=21).")
 
+    # Force IPv4 for all spawned JVMs (Gradle daemon, dep-graph plugin).
+    # On hosts where DNS returns both v4 and v6 for repo.maven.apache.org
+    # but only v4 is routable, the Gradle daemon spawned by CodeQL's
+    # autobuilder hangs in a retry loop hitting v6 first. preferIPv4Stack
+    # makes it pick v4 immediately. Curl and a bare HttpURLConnection
+    # both fall back gracefully — only the Gradle config doesn't.
+    existing = env.get("JAVA_TOOL_OPTIONS", "")
+    flag = "-Djava.net.preferIPv4Stack=true"
+    if flag not in existing:
+        env["JAVA_TOOL_OPTIONS"] = (existing + " " + flag).strip()
+
     cmd = [
         _codeql_bin(), "database", "create", str(dest),
         "--language=java", "--build-mode=none",

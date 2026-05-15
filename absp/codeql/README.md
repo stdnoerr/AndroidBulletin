@@ -141,7 +141,7 @@ Calibration CVEs (≥3 required, **awaiting PR6 picks**):
 | Criterion | Status |
 |---|---|
 | All six query files exist; qlpack.yml declares them | ✅ |
-| `absp codeql build` against rsync'd corpus | ⚠️ scoped to `data/aosp/frameworks-base` for smoke; Gradle autobuilder hangs on `packages/modules/Bluetooth` because Maven Central is unreachable from this host. See *Build scope* below. |
+| `absp codeql build` against rsync'd corpus | ✅ full `data/aosp` corpus (frameworks-base + MediaProvider + DownloadProvider + Bluetooth + Permission). 6.35M LOC indexed. |
 | `absp codeql sync` produces sinks.model.yml from 276 rows | ✅ (consumed by Sinks.qll) |
 | `absp codeql validate` reports ≥3 hits + ≥3 clean per Qn | ⏸ blocked on PR6 calibration CVE picks |
 | `absp codeql run --query all` upserts into candidate table with query_id=Q1..Q6 | ✅ wired; first full run pending DB completion |
@@ -150,19 +150,20 @@ Calibration CVEs (≥3 required, **awaiting PR6 picks**):
 | Total triage-needed candidate count across Q1..Q6 stays <800 | ⏸ pending first full run |
 | Tests: extensions / run / validate | ✅ 16 tests, all passing |
 
-## Build scope (smoke-test compromise)
+## Gotcha: CodeQL Gradle autobuilder + IPv6-only DNS
 
 The Gradle-based autobuild in CodeQL's Java extractor reaches out to
-`repo.maven.apache.org` even with `--build-mode=none`. On this host
-Maven Central is unreachable, so building over the full corpus
-(`data/aosp` = frameworks-base + 4 packages) hangs in a retry loop.
+`repo.maven.apache.org` even with `--build-mode=none`. That hostname
+resolves to **both** IPv4 and IPv6 addresses. On a host where IPv6 isn't
+routable, the Gradle daemon's HTTP stack picks v6 first and hangs in a
+retry loop — `curl` and a bare JDK `HttpURLConnection` both fall back to
+v4 cleanly, but the daemon doesn't.
 
-For now we scope the DB build to `data/aosp/frameworks-base` only. That
-covers 257 of 276 sink rows including F1; Q1's smoke test against
-`PackageInstallerSession.requestChecksums` still works. Adding
-`packages/modules/Bluetooth`, `packages/providers/MediaProvider`, etc.
-requires either (a) running on a host with Maven Central access, or
-(b) shimming Gradle to skip the dep-graph phase.
+`absp/codeql/build.py` forces `-Djava.net.preferIPv4Stack=true` via
+`JAVA_TOOL_OPTIONS` for every spawned JVM. This eliminates the retry
+loop and lets the dep-graph phase finish in ~5 minutes instead of
+spinning forever. The same flag is required for the `validate` cycle's
+per-CVE DB builds.
 
 ## Watch-fors during PR4 review
 
