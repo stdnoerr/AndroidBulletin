@@ -1,0 +1,104 @@
+# Component / sub-component classifier rules.
+#
+# Each entry has:
+#   project     - exact AOSP/kernel project name (Gitiles project)
+#   path        - file-path prefix to match within the project (None = match any)
+#   component   - top-level component (matches bulletin section labels)
+#   sub_component - finer-grained label
+#
+# Rules are evaluated in order; the FIRST match wins per file. A commit's
+# overall sub_component is the most common per-file label.
+#
+# Add new rules as the catalog grows. Order matters: more specific paths first.
+
+# ---------------------------------------------------------------------------
+# AOSP framework
+# ---------------------------------------------------------------------------
+- {project: platform/frameworks/base, path: services/core/java/com/android/server/wm/,         component: Framework, sub_component: WindowManager}
+- {project: platform/frameworks/base, path: services/core/java/com/android/server/am/,         component: Framework, sub_component: ActivityManager}
+- {project: platform/frameworks/base, path: services/core/java/com/android/server/pm/,         component: Framework, sub_component: PackageManager}
+- {project: platform/frameworks/base, path: services/core/java/com/android/server/notification/,component: Framework, sub_component: Notifications}
+- {project: platform/frameworks/base, path: services/core/java/com/android/server/accounts/,   component: Framework, sub_component: AccountManager}
+- {project: platform/frameworks/base, path: services/core/java/com/android/server/audio/,      component: Framework, sub_component: Audio service}
+- {project: platform/frameworks/base, path: services/core/java/com/android/server/policy/,     component: Framework, sub_component: Policy}
+- {project: platform/frameworks/base, path: services/core/java/com/android/server/connectivity/,component: Framework, sub_component: Connectivity}
+- {project: platform/frameworks/base, path: services/core/java/com/android/server/biometrics/, component: Framework, sub_component: Biometrics}
+- {project: platform/frameworks/base, path: services/core/java/com/android/server/media/,      component: Framework, sub_component: Media service}
+- {project: platform/frameworks/base, path: services/core/java/com/android/server/,            component: Framework, sub_component: System server}
+- {project: platform/frameworks/base, path: services/,                                          component: Framework, sub_component: System server (other)}
+- {project: platform/frameworks/base, path: core/java/android/os/,                              component: Framework, sub_component: Core OS}
+- {project: platform/frameworks/base, path: core/java/android/content/,                         component: Framework, sub_component: Content/Intents}
+- {project: platform/frameworks/base, path: core/java/android/app/,                             component: Framework, sub_component: App framework}
+- {project: platform/frameworks/base, path: core/java/com/android/internal/app/,                component: Framework, sub_component: App chooser}
+- {project: platform/frameworks/base, path: core/java/com/android/internal/content/,            component: Framework, sub_component: Content provider}
+- {project: platform/frameworks/base, path: core/java/android/hardware/biometrics/,             component: Framework, sub_component: Biometrics API}
+- {project: platform/frameworks/base, path: core/java/android/security/,                        component: Framework, sub_component: Security API}
+- {project: platform/frameworks/base, path: telephony/,                                         component: Framework, sub_component: Telephony framework}
+- {project: platform/frameworks/base, path: packages/SystemUI/,                                 component: Framework, sub_component: SystemUI}
+- {project: platform/frameworks/base, path: packages/PackageInstaller/,                         component: Framework, sub_component: PackageInstaller}
+- {project: platform/frameworks/base, path: packages/ExternalStorageProvider/,                  component: Framework, sub_component: ExternalStorageProvider}
+- {project: platform/frameworks/base, path: packages/,                                          component: Framework, sub_component: Bundled packages}
+- {project: platform/frameworks/base, path: core/java/android/inputmethodservice/,              component: Framework, sub_component: IME service}
+- {project: platform/frameworks/base, path: core/java/android/view/inputmethod/,                component: Framework, sub_component: IME view}
+- {project: platform/frameworks/base, path: apex/blobstore/,                                    component: Framework, sub_component: BlobStore}
+- {project: platform/frameworks/base, path: apex/,                                              component: Framework, sub_component: Mainline modules}
+- {project: platform/frameworks/base, path: libs/androidfw/,                                    component: Framework, sub_component: androidfw (native)}
+- {project: platform/frameworks/base, path: libs/,                                              component: Framework, sub_component: Native libs}
+- {project: platform/frameworks/base, path: ,                                                    component: Framework, sub_component: Framework (other)}
+
+# ---------------------------------------------------------------------------
+# AOSP system + native frameworks
+# ---------------------------------------------------------------------------
+- {project: platform/frameworks/av,        path: services/camera/,                              component: System,    sub_component: CameraService}
+- {project: platform/frameworks/av,        path: media/codec2/,                                  component: System,    sub_component: codec2}
+- {project: platform/frameworks/av,        path: media/libmediaplayerservice/,                   component: System,    sub_component: MediaPlayerService}
+- {project: platform/frameworks/av,        path: media/ndk/,                                     component: System,    sub_component: Media NDK}
+- {project: platform/frameworks/av,        path: media/,                                         component: System,    sub_component: Media framework}
+- {project: platform/frameworks/native,    path: services/inputflinger/,                         component: System,    sub_component: InputFlinger}
+- {project: platform/frameworks/native,    path: services/surfaceflinger/,                       component: System,    sub_component: SurfaceFlinger}
+- {project: platform/frameworks/native,    path: libs/binder/,                                   component: System,    sub_component: libbinder}
+- {project: platform/frameworks/native,    path: ,                                                component: System,    sub_component: native}
+- {project: platform/system/bt,            path: ,                                                component: System,    sub_component: Bluetooth (legacy)}
+- {project: platform/packages/modules/Bluetooth, path: ,                                          component: System,    sub_component: Bluetooth}
+- {project: platform/packages/modules/Wifi,      path: ,                                          component: System,    sub_component: Wi-Fi}
+- {project: platform/packages/modules/Connectivity, path: ,                                       component: System,    sub_component: Connectivity}
+- {project: platform/packages/modules/Permission,   path: ,                                       component: System,    sub_component: Permission}
+- {project: platform/packages/modules/NetworkStack, path: ,                                       component: System,    sub_component: NetworkStack}
+- {project: platform/packages/services/Telecomm,    path: ,                                       component: System,    sub_component: Telecomm}
+- {project: platform/packages/services/Telephony,   path: ,                                       component: System,    sub_component: Telephony service}
+- {project: platform/packages/apps/Settings,        path: ,                                       component: System,    sub_component: Settings app}
+- {project: platform/packages/apps/Bluetooth,       path: ,                                       component: System,    sub_component: Bluetooth app}
+- {project: platform/packages/apps/DocumentsUI,     path: ,                                       component: System,    sub_component: DocumentsUI}
+- {project: platform/packages/apps/ManagedProvisioning, path: ,                                   component: System,    sub_component: ManagedProvisioning}
+- {project: platform/packages/providers/MediaProvider,  path: ,                                   component: System,    sub_component: MediaProvider}
+- {project: platform/packages/providers/DownloadProvider, path: ,                                 component: System,    sub_component: DownloadProvider}
+- {project: platform/external/skia,    path: ,                                                    component: System,    sub_component: Skia (image codecs)}
+- {project: platform/external/freetype,path: ,                                                    component: System,    sub_component: FreeType}
+- {project: platform/external/dng_sdk, path: ,                                                    component: System,    sub_component: DNG SDK (image)}
+- {project: platform/external/rust/crabbyavif, path: ,                                            component: System,    sub_component: AVIF (Rust)}
+- {project: platform/art,              path: ,                                                    component: System,    sub_component: ART}
+
+# ---------------------------------------------------------------------------
+# Linux kernel (Android Common Kernel)
+# ---------------------------------------------------------------------------
+- {project: kernel/common, path: drivers/android/binder, component: Kernel, sub_component: Binder}
+- {project: kernel/common, path: drivers/dma-buf/,        component: Kernel, sub_component: DMA-BUF}
+- {project: kernel/common, path: drivers/hid/,            component: Kernel, sub_component: HID}
+- {project: kernel/common, path: drivers/usb/,            component: Kernel, sub_component: USB}
+- {project: kernel/common, path: drivers/net/wireless/,   component: Kernel, sub_component: Wireless drivers}
+- {project: kernel/common, path: drivers/net/,            component: Kernel, sub_component: Net drivers}
+- {project: kernel/common, path: drivers/gpu/drm/,        component: Kernel, sub_component: DRM}
+- {project: kernel/common, path: drivers/staging/,        component: Kernel, sub_component: Staging drivers}
+- {project: kernel/common, path: drivers/,                component: Kernel, sub_component: Drivers (other)}
+- {project: kernel/common, path: arch/arm64/kvm/,         component: Kernel, sub_component: KVM (arm64)}
+- {project: kernel/common, path: arch/arm64/,             component: Kernel, sub_component: arm64}
+- {project: kernel/common, path: arch/,                   component: Kernel, sub_component: Arch}
+- {project: kernel/common, path: sound/usb/,              component: Kernel, sub_component: USB Audio}
+- {project: kernel/common, path: sound/,                  component: Kernel, sub_component: Sound}
+- {project: kernel/common, path: net/tls/,                component: Kernel, sub_component: net/tls}
+- {project: kernel/common, path: net/vmw_vsock/,          component: Kernel, sub_component: vsock}
+- {project: kernel/common, path: net/,                    component: Kernel, sub_component: Net core}
+- {project: kernel/common, path: fs/,                     component: Kernel, sub_component: Filesystems}
+- {project: kernel/common, path: mm/,                     component: Kernel, sub_component: MM}
+- {project: kernel/common, path: kernel/,                 component: Kernel, sub_component: Core kernel}
+- {project: kernel/common, path: ,                        component: Kernel, sub_component: Other}

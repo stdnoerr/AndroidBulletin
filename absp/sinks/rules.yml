@@ -1,0 +1,104 @@
+# Semgrep ruleset for the AOSP sink sweep (PR3).
+#
+# Each rule's `metadata.sink_type` maps onto absp.db.store.SINK_TYPES; the
+# Python driver (absp.sinks.sweep) reads `metadata.sink_type` off every
+# result to decide which sink category to record.
+#
+# Patterns are intentionally permissive — false positives are cheap (Stage B's
+# LLM classifier will reject obvious non-sinks); false negatives leave gaps in
+# the catalog that PR4's queries inherit.
+
+rules:
+  # 1. new File(parent, child) — the F1 reference pattern.
+  - id: sink-new-file-two-arg
+    languages: [java]
+    severity: INFO
+    message: "new File(_, $X) — path-injection sink"
+    metadata:
+      sink_type: new_File
+    pattern: new File($P, $X)
+
+  # 2. Path.resolve(child) — NIO equivalent of new File parent/child.
+  - id: sink-path-resolve
+    languages: [java]
+    severity: INFO
+    message: "Path.resolve($X) — path-injection sink"
+    metadata:
+      sink_type: path_resolve
+    pattern-either:
+      - pattern: $P.resolve($X)
+
+  # 3. Paths.get(first, more...) — NIO entry point. Most AOSP NIO usage is
+  # single-arg Paths.get(String); the original 2-arg pattern had zero recall.
+  - id: sink-paths-get
+    languages: [java]
+    severity: INFO
+    message: "Paths.get(...) — path-injection sink"
+    metadata:
+      sink_type: paths_get
+    pattern-either:
+      - pattern: Paths.get($A)
+      - pattern: Paths.get($A, $X)
+      - pattern: java.nio.file.Paths.get($A)
+      - pattern: java.nio.file.Paths.get($A, $X)
+
+  # 4. new FileInputStream(path) — direct file-read sink.
+  - id: sink-fileinputstream
+    languages: [java]
+    severity: INFO
+    message: "new FileInputStream($X) — file-read sink"
+    metadata:
+      sink_type: file_input_stream
+    pattern: new FileInputStream($X)
+
+  # 5. ParcelFileDescriptor.open(file, mode) — privileged FD sink.
+  - id: sink-pfd-open
+    languages: [java]
+    severity: INFO
+    message: "ParcelFileDescriptor.open(_, _) — privileged FD sink"
+    metadata:
+      sink_type: parcel_fd_open
+    pattern-either:
+      - pattern: ParcelFileDescriptor.open($X, $M)
+      - pattern: android.os.ParcelFileDescriptor.open($X, $M)
+
+  # MessageDigest.update(File-derived) was attempted as a sink category but
+  # the only pattern that would have caught the F1 fix path was
+  # update(Files.readAllBytes(...)) — real F1 reads via FileInputStream into
+  # a buffer and calls update(buffer), so a syntactic match has zero recall.
+  # Dropped; file_input_stream already covers the read side.
+
+  # 7. ContentProvider overrides — openFile / openAssetFile / openTypedAssetFile.
+  # Catches every subclass override (the @Override is conventional; semgrep
+  # matches on the method signature regardless).
+  - id: sink-cp-open-file
+    languages: [java]
+    severity: INFO
+    message: "ContentProvider#openFile override — URI-injection sink"
+    metadata:
+      sink_type: content_provider_open_file
+    pattern-either:
+      - pattern: |
+          public ParcelFileDescriptor openFile(Uri $URI, String $MODE) {
+            ...
+          }
+      - pattern: |
+          public ParcelFileDescriptor openFile(Uri $URI, String $MODE, ...) {
+            ...
+          }
+      - pattern: |
+          public AssetFileDescriptor openAssetFile(Uri $URI, String $MODE) {
+            ...
+          }
+      - pattern: |
+          public AssetFileDescriptor openAssetFile(Uri $URI, String $MODE, ...) {
+            ...
+          }
+      - pattern: |
+          public AssetFileDescriptor openTypedAssetFile(Uri $URI, String $MIME, Bundle $OPTS) {
+            ...
+          }
+      - pattern: |
+          public AssetFileDescriptor openTypedAssetFile(Uri $URI, String $MIME, Bundle $OPTS, ...) {
+            ...
+          }

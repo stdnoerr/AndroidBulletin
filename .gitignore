@@ -1,0 +1,26 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+data/absp.sqlite
+data/absp.sqlite-journal
+data/absp.sqlite-wal
+data/absp.sqlite-shm
+data/raw/
+data/manifest_cache/
+data/poc_workspace/
+data/aosp/
+data/clones/
+data/*.log
+data/head_to_head_*.json
+data/head_to_head_*.md
+reports/
+logs/
+.env
+
+# Per-machine gradle artifacts that may sneak into the PoC template
+absp/poc/templates/*/.gradle/
+absp/poc/templates/*/local.properties
+absp/poc/templates/*/app/build/
+absp/poc/templates/*/build/

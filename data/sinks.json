@@ -1,0 +1,3443 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-05-15T11:55:39+00:00",
+  "sinks": [
+    {
+      "file": "frameworks-base/core/java/android/app/UiAutomationConnection.java",
+      "function": "handleExecuteShellCommandProcess",
+      "lineno": 574,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Caller of executeShellCommandWithStderr checks throwIfCalledByNotTrustedUidLocked() before reaching handleExecuteShellCommandProcess; params are caller-validated.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/core/java/android/app/UiAutomationConnection.java",
+      "function": "handleExecuteShellCommandProcess",
+      "lineno": 591,
+      "sink_type": "file_input_stream",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "throwIfCalledByNotTrustedUidLocked() is called before reaching the sink, ensuring only trusted UIDs can invoke this path.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/core/java/android/app/backup/BackupAgent.java",
+      "function": "clearUnconsumedDataFromPipe",
+      "lineno": 1542,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "clearCallingIdentity_block",
+      "untrusted_params": [
+        "data",
+        "size"
+      ],
+      "confidence": "high",
+      "reasoning": "clearUnconsumedDataFromPipe is called inside doRestoreFile's finally block, which is wrapped in clearCallingIdentity/restoreCallingIdentity, but data and size flow in from the binder caller unsanitized.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/core/java/android/app/backup/BackupAgent.java",
+      "function": "clearUnconsumedDataFromPipe",
+      "lineno": 1543,
+      "sink_type": "file_input_stream",
+      "trust_check": "clearCallingIdentity_block",
+      "untrusted_params": [
+        "data"
+      ],
+      "confidence": "high",
+      "reasoning": "doRestoreFile wraps execution in clearCallingIdentity/restoreCallingIdentity; clearUnconsumedDataFromPipe is called within that block using caller-supplied 'data'.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/core/java/android/provider/DocumentsProvider.java",
+      "function": "openFile",
+      "lineno": 1424,
+      "sink_type": "content_provider_open_file",
+      "trust_check": "other",
+      "untrusted_params": [
+        "uri",
+        "mode"
+      ],
+      "confidence": "medium",
+      "reasoning": "enforceTree(uri) validates the URI structure before delegating to openDocument, but no explicit caller permission check is visible in this method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/core/java/android/provider/DocumentsProvider.java",
+      "function": "openFile",
+      "lineno": 1435,
+      "sink_type": "content_provider_open_file",
+      "trust_check": "other",
+      "untrusted_params": [
+        "uri",
+        "mode",
+        "signal"
+      ],
+      "confidence": "high",
+      "reasoning": "enforceTree(uri) is called before the sink, validating the URI is a permitted tree document before opening.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/core/java/android/provider/DocumentsProvider.java",
+      "function": "openAssetFile",
+      "lineno": 1447,
+      "sink_type": "content_provider_open_file",
+      "trust_check": "other",
+      "untrusted_params": [
+        "uri",
+        "mode"
+      ],
+      "confidence": "high",
+      "reasoning": "enforceTree(uri) is called before the sink, validating the URI is a permitted tree document before opening.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/core/java/android/provider/DocumentsProvider.java",
+      "function": "openAssetFile",
+      "lineno": 1461,
+      "sink_type": "content_provider_open_file",
+      "trust_check": "other",
+      "untrusted_params": [
+        "uri",
+        "mode"
+      ],
+      "confidence": "high",
+      "reasoning": "enforceTree(uri) validates the URI structure before opening; no explicit permission check beyond tree enforcement.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/core/java/android/provider/DocumentsProvider.java",
+      "function": "openTypedAssetFile",
+      "lineno": 1477,
+      "sink_type": "content_provider_open_file",
+      "trust_check": "other",
+      "untrusted_params": [
+        "uri",
+        "mimeTypeFilter",
+        "opts"
+      ],
+      "confidence": "medium",
+      "reasoning": "enforceTree(uri) is called inside openTypedAssetFileImpl, validating tree URI structure, but no explicit permission check on caller identity.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/core/java/android/provider/DocumentsProvider.java",
+      "function": "openTypedAssetFile",
+      "lineno": 1490,
+      "sink_type": "content_provider_open_file",
+      "trust_check": "other",
+      "untrusted_params": [
+        "uri",
+        "mimeTypeFilter",
+        "opts",
+        "signal"
+      ],
+      "confidence": "high",
+      "reasoning": "openTypedAssetFileImpl calls enforceTree(uri) which validates tree URI access before proceeding with the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/core/java/android/service/voice/VisualQueryDetector.java",
+      "function": "onOpenFile",
+      "lineno": 618,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "clearCallingIdentity_block",
+      "untrusted_params": [
+        "filename"
+      ],
+      "confidence": "high",
+      "reasoning": "Sink is wrapped in Binder.withCleanCallingIdentity, but caller-supplied 'filename' flows unsanitized into file path construction.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/core/java/android/service/voice/VisualQueryDetector.java",
+      "function": "onOpenFile",
+      "lineno": 622,
+      "sink_type": "new_File",
+      "trust_check": "clearCallingIdentity_block",
+      "untrusted_params": [
+        "filename"
+      ],
+      "confidence": "high",
+      "reasoning": "Sink is inside Binder.withCleanCallingIdentity block, but 'filename' from remote caller flows unsanitized into new File(), enabling path traversal.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/core/java/android/service/voice/VisualQueryDetector.java",
+      "function": "onOpenFile",
+      "lineno": 625,
+      "sink_type": "parcel_fd_open",
+      "trust_check": "clearCallingIdentity_block",
+      "untrusted_params": [
+        "filename"
+      ],
+      "confidence": "high",
+      "reasoning": "Sink is inside Binder.withCleanCallingIdentity block, but caller-supplied filename flows unsanitized into File path construction.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/core/java/com/android/internal/protolog/ProtoLogConfigurationServiceImpl.java",
+      "function": "dumpViewerConfig",
+      "lineno": 454,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "viewerConfigFilePath"
+      ],
+      "confidence": "medium",
+      "reasoning": "No caller identity or permission check visible before sink; viewerConfigFilePath flows directly into FileInputStream without sanitization.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/core/java/com/android/internal/protolog/ProtoLogConfigurationServiceImpl.java",
+      "function": "dumpViewerConfig",
+      "lineno": 457,
+      "sink_type": "file_input_stream",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "viewerConfigFilePath"
+      ],
+      "confidence": "medium",
+      "reasoning": "Private static method with no caller-trust check; viewerConfigFilePath flows directly into FileInputStream without sanitization.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/graphics/java/android/graphics/GraphicsStatsService.java",
+      "function": "GraphicsStatsService",
+      "lineno": 103,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "context"
+      ],
+      "confidence": "high",
+      "reasoning": "This is a constructor, not a binder call handler. No caller trust check is performed before using the context parameter.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/graphics/java/android/graphics/GraphicsStatsService.java",
+      "function": "GraphicsStatsService",
+      "lineno": 107,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Sink uses only Environment.getDataDirectory() constant, no caller parameters. Constructor has no trust check needed here.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/graphics/java/android/graphics/GraphicsStatsService.java",
+      "function": "GraphicsStatsService",
+      "lineno": 108,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Sink is in the constructor using only hardcoded constants (Environment.getDataDirectory() and 'graphicsstats'). No caller parameters flow in.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/graphics/java/android/graphics/GraphicsStatsService.java",
+      "function": "pullGraphicsStatsImpl",
+      "lineno": 226,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Caller of pullGraphicsStatsImpl is pullGraphicsStats, which checks AID_STATSD or DumpUtils.checkDumpAndUsageStatsPermission before invoking it, wrapped in clearCallingIdentity.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/graphics/java/android/graphics/GraphicsStatsService.java",
+      "function": "pullGraphicsStatsImpl",
+      "lineno": 260,
+      "sink_type": "new_File",
+      "trust_check": "clearCallingIdentity_block",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "pullGraphicsStatsImpl is called inside clearCallingIdentity/restoreCallingIdentity block in pullGraphicsStats, and subPath is derived from system time, not caller input.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/graphics/java/android/graphics/GraphicsStatsService.java",
+      "function": "pullGraphicsStatsImpl",
+      "lineno": 264,
+      "sink_type": "new_File",
+      "trust_check": "clearCallingIdentity_block",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "pullGraphicsStats checks permissions/uid then wraps pullGraphicsStatsImpl in clearCallingIdentity/restoreCallingIdentity. Sink uses only internal filesystem state.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/graphics/java/android/graphics/GraphicsStatsService.java",
+      "function": "pathForApp",
+      "lineno": 295,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "info"
+      ],
+      "confidence": "medium",
+      "reasoning": "pathForApp is a private helper with no caller trust check; info.mPackageName flows unsanitized into file path construction.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/graphics/java/android/graphics/GraphicsStatsService.java",
+      "function": "pathForApp",
+      "lineno": 299,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "info"
+      ],
+      "confidence": "medium",
+      "reasoning": "pathForApp uses info.mPackageName and info.mVersionCode directly in file path construction with no caller trust check visible.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/graphics/java/android/graphics/GraphicsStatsService.java",
+      "function": "deleteOldBuffers",
+      "lineno": 333,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "deleteOldBuffers takes no parameters and operates only on internal state (mGraphicsStatsDir); no caller trust check is visible.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/graphics/java/android/graphics/GraphicsStatsService.java",
+      "function": "deleteOldBuffers",
+      "lineno": 353,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "deleteOldBuffers is a private internal method with no caller trust check; sink uses only internal state (mGraphicsStatsDir, sortedDates) derived from filesystem listing.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/graphics/java/android/graphics/GraphicsStatsService.java",
+      "function": "dumpHistoricalLocked",
+      "lineno": 416,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Caller of dumpHistoricalLocked is dump(), which checks DumpUtils.checkDumpAndUsageStatsPermission before proceeding. Parameters are internally derived.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/graphics/java/android/graphics/GraphicsStatsService.java",
+      "function": "dumpHistoricalLocked",
+      "lineno": 420,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Sink uses only internal directory traversal of mGraphicsStatsDir with hardcoded 'total' filename; no caller parameters flow in.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/packages/SettingsProvider/src/com/android/providers/settings/SettingsProvider.java",
+      "function": "openFile",
+      "lineno": 837,
+      "sink_type": "content_provider_open_file",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [
+        "uri",
+        "mode"
+      ],
+      "confidence": "high",
+      "reasoning": "Cross-user access enforces INTERACT_ACROSS_USERS; write mode checks via checkAndNoteWriteSettingsOperation; uri values still flow from caller.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/packages/SettingsProvider/src/com/android/providers/settings/SettingsProvider.java",
+      "function": "openFile",
+      "lineno": 866,
+      "sink_type": "parcel_fd_open",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [
+        "mode"
+      ],
+      "confidence": "medium",
+      "reasoning": "Cross-user access enforces INTERACT_ACROSS_USERS; write mode checks write-settings permission. But `mode` flows unsanitized into parseMode at sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/packages/SettingsProvider/src/com/android/providers/settings/SettingsProvider.java",
+      "function": "getCacheFile",
+      "lineno": 892,
+      "sink_type": "new_File",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "openFile enforces INTERACT_ACROSS_USERS permission for cross-user access; getCacheFile uses only internally-resolved constants and userId, not raw caller params.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/packages/SettingsProvider/src/com/android/providers/settings/SettingsProvider.java",
+      "function": "getRingtoneCacheDir",
+      "lineno": 919,
+      "sink_type": "new_File",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "medium",
+      "reasoning": "Cross-user access enforces INTERACT_ACROSS_USERS, but userId flows into the sink after resolveOwningUserIdForSystemSettingLocked without full sanitization.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/packages/SettingsProvider/src/com/android/providers/settings/SettingsProvider.java",
+      "function": "getSettingsFile",
+      "lineno": 4191,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "key"
+      ],
+      "confidence": "high",
+      "reasoning": "Private static method derives file path from key parameter with no caller identity or permission check visible.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/packages/SettingsProvider/src/com/android/providers/settings/SettingsProvider.java",
+      "function": "getSettingsFile",
+      "lineno": 4192,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "key"
+      ],
+      "confidence": "high",
+      "reasoning": "getSettingsFile is a private static method with no caller trust check; the key parameter directly drives the File path construction.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/packages/SettingsProvider/src/com/android/providers/settings/SettingsProvider.java",
+      "function": "getSettingsFile",
+      "lineno": 4193,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "key"
+      ],
+      "confidence": "high",
+      "reasoning": "getSettingsFile is a private static method with no caller trust check; the key parameter directly drives the File path construction.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/packages/SettingsProvider/src/com/android/providers/settings/SettingsProvider.java",
+      "function": "getSettingsFile",
+      "lineno": 4194,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "key"
+      ],
+      "confidence": "high",
+      "reasoning": "getSettingsFile is a private static helper with no caller trust check; the key parameter directly drives the File construction.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/packages/SettingsProvider/src/com/android/providers/settings/SettingsProvider.java",
+      "function": "getSettingsFile",
+      "lineno": 4195,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "key"
+      ],
+      "confidence": "high",
+      "reasoning": "getSettingsFile is a private static method with no caller-trust check; it derives file path directly from the key parameter.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/packages/Shell/src/com/android/shell/HeapDumpProvider.java",
+      "function": "onCreate",
+      "lineno": 41,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "onCreate uses only internal context and hardcoded string 'heapdumps'; no caller parameters flow into the File constructor.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/packages/Shell/src/com/android/shell/HeapDumpProvider.java",
+      "function": "delete",
+      "lineno": 67,
+      "sink_type": "new_File",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "medium",
+      "reasoning": "sanitizePath strips non-alphanumeric chars from uri path before use; no explicit permission check in delete, but input is sanitized.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/packages/Shell/src/com/android/shell/HeapDumpProvider.java",
+      "function": "openFile",
+      "lineno": 75,
+      "sink_type": "content_provider_open_file",
+      "trust_check": "hasSystemUid",
+      "untrusted_params": [
+        "uri"
+      ],
+      "confidence": "high",
+      "reasoning": "Binder.getCallingUid() == Process.SYSTEM_UID gates write mode; uri path is sanitized but still flows into file open.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/packages/Shell/src/com/android/shell/HeapDumpProvider.java",
+      "function": "openFile",
+      "lineno": 89,
+      "sink_type": "new_File",
+      "trust_check": "hasSystemUid",
+      "untrusted_params": [
+        "uri"
+      ],
+      "confidence": "high",
+      "reasoning": "Binder.getCallingUid() == Process.SYSTEM_UID gates write mode; uri-derived tag flows into new File after sanitizePath but path traversal chars are stripped.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/packages/Shell/src/com/android/shell/HeapDumpProvider.java",
+      "function": "openFile",
+      "lineno": 89,
+      "sink_type": "parcel_fd_open",
+      "trust_check": "hasSystemUid",
+      "untrusted_params": [
+        "uri"
+      ],
+      "confidence": "high",
+      "reasoning": "Binder.getCallingUid() == Process.SYSTEM_UID gates write mode; uri-derived tag is sanitized but still flows into sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/accessibility/java/com/android/server/accessibility/BrailleDisplayConnection.java",
+      "function": "startReadingLocked",
+      "lineno": 404,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "startReadingLocked is private, called internally after assertServiceIsConnectedLocked() validates the accessibility service connection. No external parameters flow into the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/accessibility/java/com/android/server/accessibility/BrailleDisplayConnection.java",
+      "function": "startReadingLocked",
+      "lineno": 407,
+      "sink_type": "file_input_stream",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "startReadingLocked is private, called only after assertServiceIsConnectedLocked(); mHidrawNode is internally set, not a caller-supplied parameter.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/accessibility/java/com/android/server/accessibility/BrailleDisplayConnection.java",
+      "function": "readFromFileDescriptor",
+      "lineno": 487,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "path",
+        "readFn"
+      ],
+      "confidence": "medium",
+      "reasoning": "Private helper method inside anonymous class with no caller-trust/permission check visible; path and readFn flow directly into FileInputStream and apply.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/accessibility/java/com/android/server/accessibility/BrailleDisplayConnection.java",
+      "function": "readFromFileDescriptor",
+      "lineno": 488,
+      "sink_type": "file_input_stream",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "path"
+      ],
+      "confidence": "medium",
+      "reasoning": "The path parameter flows directly into FileInputStream with no caller permission or identity check visible in this method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/appwidget/java/com/android/server/appwidget/AppWidgetServiceImpl.java",
+      "function": "getSavedStateFile",
+      "lineno": 4702,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "medium",
+      "reasoning": "getSavedStateFile is a private static helper; no permission or identity check guards the userId parameter before constructing the file path.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/appwidget/java/com/android/server/appwidget/AppWidgetServiceImpl.java",
+      "function": "getSavedStateFile",
+      "lineno": 4703,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "medium",
+      "reasoning": "getSavedStateFile is a private static helper; userId flows directly into file path construction with no caller permission check visible.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/backup/java/com/android/server/backup/BackupManagerService.java",
+      "function": "getSuppressFileForUser",
+      "lineno": 219,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "getSuppressFileForUser directly uses userId to construct a file path with no permission or identity check visible in the method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/backup/java/com/android/server/backup/BackupManagerService.java",
+      "function": "getSuppressFileForUser",
+      "lineno": 220,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "getSuppressFileForUser directly passes userId into new File path construction with no caller trust check visible in the method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/DynamicSystemService.java",
+      "function": "startInstallation",
+      "lineno": 79,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [
+        "dsuSlot"
+      ],
+      "confidence": "high",
+      "reasoning": "startInstallation_enforcePermission() enforces MANAGE_DYNAMIC_SYSTEM, but dsuSlot flows unsanitised into path construction and openInstall.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/DynamicSystemService.java",
+      "function": "startInstallation",
+      "lineno": 109,
+      "sink_type": "new_File",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [
+        "dsuSlot"
+      ],
+      "confidence": "high",
+      "reasoning": "Permission enforced via @EnforcePermission annotation and super.startInstallation_enforcePermission(), but dsuSlot flows unsanitised into new File path.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/StorageManagerService.java",
+      "function": "StorageManagerService",
+      "lineno": 1990,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "context"
+      ],
+      "confidence": "high",
+      "reasoning": "This is a constructor, not a binder method. No caller trust check is present; context parameter flows directly into field assignment.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/StorageManagerService.java",
+      "function": "StorageManagerService",
+      "lineno": 2018,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Sink is in the constructor using only constants and Environment.getDataDirectory(); no caller parameters or trust checks involved.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/StorageManagerService.java",
+      "function": "StorageManagerService",
+      "lineno": 2019,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Sink is in the constructor using only constants and Environment APIs; no caller parameters or trust checks involved.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/StorageManagerService.java",
+      "function": "StorageManagerService",
+      "lineno": 2033,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Sink is in the constructor using only hardcoded constants (Environment.getDataSystemDirectory(), \"storage.xml\"); no caller parameters involved.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/StorageManagerService.java",
+      "function": "StorageManagerService",
+      "lineno": 2035,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Sink is in the constructor using only hardcoded constants (Environment.getDataSystemDirectory() and literal string), no caller parameters involved.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/SystemUpdateManagerService.java",
+      "function": "SystemUpdateManagerService",
+      "lineno": 79,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "context"
+      ],
+      "confidence": "high",
+      "reasoning": "This is a constructor, not a binder call handler. No permission check exists here; it just initializes fields and loads state.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/SystemUpdateManagerService.java",
+      "function": "SystemUpdateManagerService",
+      "lineno": 81,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Constructor uses only constants (INFO_FILE) and Environment.getDataSystemDirectory(); no caller-trust check needed or present.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/accounts/AccountManagerService.java",
+      "function": "getDeDatabaseName",
+      "lineno": 6840,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "medium",
+      "reasoning": "getDeDatabaseName is a helper method in Injector with no caller-trust check; userId flows directly into file path construction.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/accounts/AccountManagerService.java",
+      "function": "getDeDatabaseName",
+      "lineno": 6841,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "medium",
+      "reasoning": "No caller trust check in getDeDatabaseName; userId flows directly into Environment.getDataSystemDeDirectory and new File without sanitization.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/accounts/AccountManagerService.java",
+      "function": "getCeDatabaseName",
+      "lineno": 6846,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "getCeDatabaseName directly uses userId to construct a file path via Environment.getDataSystemCeDirectory with no caller trust check visible.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/accounts/AccountManagerService.java",
+      "function": "getCeDatabaseName",
+      "lineno": 6847,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "medium",
+      "reasoning": "getCeDatabaseName passes userId directly into Environment.getDataSystemCeDirectory without any caller identity or permission check visible in this method.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/accounts/AccountManagerService.java",
+      "function": "getPreNDatabaseName",
+      "lineno": 6852,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "medium",
+      "reasoning": "getPreNDatabaseName uses userId to construct file paths and perform file operations with no caller trust check visible in this method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/accounts/AccountManagerService.java",
+      "function": "getPreNDatabaseName",
+      "lineno": 6854,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "medium",
+      "reasoning": "userId flows directly into Environment.getUserSystemDirectory(userId) and new File construction with no caller identity or permission check visible in this method.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/accounts/AccountManagerService.java",
+      "function": "getPreNDatabaseName",
+      "lineno": 6861,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Sink uses only system constants (PRE_N_DATABASE_NAME) and Environment paths; no caller-trust check present; userId parameter not externally supplied here.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/ActivityManagerService.java",
+      "function": "ActivityManagerService",
+      "lineno": 2470,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "This is a constructor invoked during system server initialization, not a binder call. No caller trust check is present or needed.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/ActivityManagerService.java",
+      "function": "ActivityManagerService",
+      "lineno": 2531,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "This is a constructor call during system server initialization; systemDir is derived from SystemServiceManager.ensureSystemDir(), no caller trust check needed.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/AppExitInfoTracker.java",
+      "function": "getTraceFileDescriptor",
+      "lineno": 1876,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "other",
+      "untrusted_params": [
+        "pid"
+      ],
+      "confidence": "high",
+      "reasoning": "enforceNotIsolatedCaller, handleIncomingUser, and enforceDumpPermissionForPackage gate access; uid is validated but pid flows unsanitised into getExitInfoLocked.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/AppExitInfoTracker.java",
+      "function": "getTraceFileDescriptor",
+      "lineno": 1903,
+      "sink_type": "parcel_fd_open",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "enforceNotIsolatedCaller, handleIncomingUser, and enforceDumpPermissionForPackage all gate access; traceFile comes from validated internal state, not params.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/BatteryStatsService.java",
+      "function": "<top-level>",
+      "lineno": 367,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Sink is in the constructor body, not a binder-exposed method; no caller trust check present; parameters are internal/system-provided.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/BatteryStatsService.java",
+      "function": "<top-level>",
+      "lineno": 367,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "systemDir"
+      ],
+      "confidence": "medium",
+      "reasoning": "Constructor uses systemDir parameter directly in new File() with no permission or caller identity check visible.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/BatteryStatsService.java",
+      "function": "<top-level>",
+      "lineno": 408,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "systemDir"
+      ],
+      "confidence": "medium",
+      "reasoning": "Constructor uses systemDir parameter directly in new File() with no caller trust/permission check visible in the body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/ProcessStatsService.java",
+      "function": "updateFileLocked",
+      "lineno": 329,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "updateFileLocked is a private internal method with no parameters; it uses only internal state and no caller trust check is visible.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/ProcessStatsService.java",
+      "function": "updateFileLocked",
+      "lineno": 332,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "updateFileLocked takes no parameters; file path built from internal fields mBaseDir and mProcessStats.mTimePeriodStartClockStr with no caller trust check.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/ProcessStatsService.java",
+      "function": "getCurrentStats",
+      "lineno": 581,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Method annotated @EnforcePermission(PACKAGE_USAGE_STATS) and calls super.getCurrentStats_enforcePermission() before any sink access.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/ProcessStatsService.java",
+      "function": "getCurrentStats",
+      "lineno": 598,
+      "sink_type": "parcel_fd_open",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "super.getCurrentStats_enforcePermission() enforces PACKAGE_USAGE_STATS before the sink; files opened are internally derived, not from caller params.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/ProcessStatsService.java",
+      "function": "getCommittedStatsMerged",
+      "lineno": 638,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "super.getCommittedStatsMerged_enforcePermission() enforces PACKAGE_USAGE_STATS before any sink logic executes.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/ProcessStatsService.java",
+      "function": "getCommittedStatsMerged",
+      "lineno": 657,
+      "sink_type": "parcel_fd_open",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "super.getCommittedStatsMerged_enforcePermission() enforces PACKAGE_USAGE_STATS before the sink; fileName comes from internal committed files list, not caller params.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/app/GameManagerService.java",
+      "function": "<top-level>",
+      "lineno": 242,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "dataDir"
+      ],
+      "confidence": "high",
+      "reasoning": "Constructor uses dataDir parameter directly to create system directory path with no caller trust check visible.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/app/GameManagerService.java",
+      "function": "<top-level>",
+      "lineno": 242,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "dataDir"
+      ],
+      "confidence": "high",
+      "reasoning": "Constructor uses dataDir parameter directly in new File() with no permission or caller identity check visible.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/app/GameManagerService.java",
+      "function": "<top-level>",
+      "lineno": 247,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "dataDir"
+      ],
+      "confidence": "medium",
+      "reasoning": "Constructor uses `dataDir` parameter to build file path; no caller trust check present, though this is a service constructor typically called internally.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/appop/AppOpsService.java",
+      "function": "AppOpsService",
+      "lineno": 1008,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "handler",
+        "context"
+      ],
+      "confidence": "high",
+      "reasoning": "This is a constructor, not a binder call handler; no caller identity or permission check is present before using parameters.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/appop/AppOpsService.java",
+      "function": "AppOpsService",
+      "lineno": 1009,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Constructor uses hardcoded system directory path via SystemServiceManager.ensureSystemDir(); no caller parameters flow into the File sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/appop/AppOpsService.java",
+      "function": "AppOpsService",
+      "lineno": 1054,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Constructor uses only system-internal constants (SystemServiceManager.ensureSystemDir()) and hardcoded filename; no caller trust check needed or present.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/appop/AppOpsService.java",
+      "function": "readRecentAccesses",
+      "lineno": 5289,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "readRecentAccesses is a private method with no parameters and no caller-trust check; it reads internal files only.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/appop/AppOpsService.java",
+      "function": "readRecentAccesses",
+      "lineno": 5292,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Private internal method with no parameters; file path built entirely from system constants, no caller trust check needed or present.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/bitmapoffload/BitmapOffloadProvider.java",
+      "function": "openAssetFile",
+      "lineno": 158,
+      "sink_type": "content_provider_open_file",
+      "trust_check": "other",
+      "untrusted_params": [
+        "uri"
+      ],
+      "confidence": "high",
+      "reasoning": "enforcePermissions() checks callingUid against bitmapData.ownerUid via mBitmapOffloadService.checkPermission before opening file.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/bitmapoffload/BitmapOffloadProvider.java",
+      "function": "openAssetFile",
+      "lineno": 181,
+      "sink_type": "parcel_fd_open",
+      "trust_check": "other",
+      "untrusted_params": [
+        "uri",
+        "mode"
+      ],
+      "confidence": "high",
+      "reasoning": "enforcePermissions() checks callingUid against bitmapData.ownerUid via BitmapOffloadInternal.checkPermission before opening the file.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/graphics/fonts/FontManagerService.java",
+      "function": "isFromTrustedProvider",
+      "lineno": 189,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "UPDATE_FONTS permission enforced at line 90-91 before any font update sink; isFromTrustedProvider is an internal helper, not directly exposed.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/graphics/fonts/FontManagerService.java",
+      "function": "isFromTrustedProvider",
+      "lineno": 196,
+      "sink_type": "file_input_stream",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "The sink reads from mDerCertPaths (system-configured cert paths), not caller-supplied params. No caller trust check visible in this method.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/input/InputManagerService.java",
+      "function": "getExcludedDeviceNames",
+      "lineno": 2938,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Method is static, takes no parameters, reads only from system/vendor filesystem paths with no caller identity check.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/input/InputManagerService.java",
+      "function": "getExcludedDeviceNames",
+      "lineno": 2947,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Method is static, takes no parameters, uses only system/vendor directory constants and a fixed EXCLUDED_DEVICES_PATH constant. No caller trust check needed or present.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/input/InputManagerService.java",
+      "function": "getExcludedDeviceNames",
+      "lineno": 2948,
+      "sink_type": "file_input_stream",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Static method with no parameters; file path is constructed from fixed system constants (EXCLUDED_DEVICES_PATH, Environment.getRootDirectory/getVendorDirectory). No caller trust check needed.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/input/InputManagerService.java",
+      "function": "loadStaticInputPortAssociations",
+      "lineno": 2993,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Method takes no parameters and reads only from ODM/vendor filesystem paths; no caller trust check present.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/input/InputManagerService.java",
+      "function": "loadStaticInputPortAssociations",
+      "lineno": 2995,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Method takes no parameters; file path is built from constants and system environment directories only, no caller input involved.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/input/InputManagerService.java",
+      "function": "loadStaticInputPortAssociations",
+      "lineno": 2999,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Method takes no parameters; file path is constructed from system constants (PORT_ASSOCIATIONS_PATH) and trusted Environment directories only.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/input/InputManagerService.java",
+      "function": "loadStaticInputPortAssociations",
+      "lineno": 3002,
+      "sink_type": "file_input_stream",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Method takes no parameters; file path is constructed from fixed system directories (odm/vendor) and a constant PATH, no caller trust check needed.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/net/NetworkPolicyManagerService.java",
+      "function": "getDefaultSystemDir",
+      "lineno": 834,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "getDefaultSystemDir is a private static helper returning a hardcoded path; no caller trust check needed and no external parameters flow in.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/net/NetworkPolicyManagerService.java",
+      "function": "getDefaultSystemDir",
+      "lineno": 835,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Method uses only constants (Environment.getDataDirectory() and literal 'system'); no caller parameters flow into the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/net/NetworkPolicyManagerService.java",
+      "function": "NetworkPolicyManagerService",
+      "lineno": 912,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "context",
+        "activityManager",
+        "networkManagement",
+        "pm",
+        "clock",
+        "systemDir",
+        "suppressDefaultPolicy",
+        "deps"
+      ],
+      "confidence": "high",
+      "reasoning": "This is a constructor body with no permission or caller-identity checks before assigning parameters to fields.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/net/NetworkPolicyManagerService.java",
+      "function": "NetworkPolicyManagerService",
+      "lineno": 935,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "systemDir"
+      ],
+      "confidence": "high",
+      "reasoning": "Constructor directly uses the `systemDir` parameter to create a File without any caller trust or permission check visible in the method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/os/BugreportManagerServiceImpl.java",
+      "function": "<top-level>",
+      "lineno": 466,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Sink is in the constructor body initializing an AtomicFile with a hardcoded system path; no caller parameters flow in, no trust check needed.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/os/BugreportManagerServiceImpl.java",
+      "function": "<top-level>",
+      "lineno": 466,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Sink is in constructor using hardcoded system paths (Environment.getDataDirectory()), no caller parameters involved, no trust check needed.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/os/NativeTombstoneManager.java",
+      "function": "getPfd",
+      "lineno": 576,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "getPfd() takes no parameters and opens a file descriptor from internal state (mPfd) with no caller identity or permission check.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/os/NativeTombstoneManager.java",
+      "function": "getPfd",
+      "lineno": 584,
+      "sink_type": "parcel_fd_open",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "getPfd() takes no parameters; it reopens an internally-held fd via /proc/self/fd with no caller identity or permission check.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/LauncherAppsService.java",
+      "function": "dumpViewCaptureDataToWmTrace",
+      "lineno": 2179,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "dumpViewCaptureDataToWmTrace is a private method called from dump() and saveViewCaptureData(); saveViewCaptureData() checks READ_FRAME_BUFFER permission before invoking it.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/LauncherAppsService.java",
+      "function": "dumpViewCaptureDataToWmTrace",
+      "lineno": 2180,
+      "sink_type": "paths_get",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "fileName is constructed internally from WM_TRACE_DIR + packageName + suffix; callers of dumpViewCaptureDataToWmTrace are gated by dump/shell-uid checks or READ_FRAME_BUFFER permission.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerService.java",
+      "function": "PackageInstallerService",
+      "lineno": 333,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "developerVerificationServiceProvider"
+      ],
+      "confidence": "medium",
+      "reasoning": "Constructor body shows no caller trust check; developerVerificationServiceProvider flows directly into DeveloperVerifierController without sanitization.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerService.java",
+      "function": "PackageInstallerService",
+      "lineno": 347,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "File path uses only the constant Environment.getDataSystemDirectory() and a hardcoded string; no caller parameters flow into the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerService.java",
+      "function": "PackageInstallerService",
+      "lineno": 349,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Sink uses only Environment.getDataSystemDirectory() constant path, no external parameters. This is constructor initialization code with no caller trust check needed.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerService.java",
+      "function": "buildAppIconFile",
+      "lineno": 731,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "sessionId"
+      ],
+      "confidence": "high",
+      "reasoning": "buildAppIconFile is a private helper using sessionId directly in file path construction with no caller trust check visible.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerService.java",
+      "function": "buildAppIconFile",
+      "lineno": 732,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "sessionId"
+      ],
+      "confidence": "medium",
+      "reasoning": "buildAppIconFile uses sessionId directly in filename construction with no caller trust check visible in this private helper method.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerService.java",
+      "function": "buildTmpSessionDir",
+      "lineno": 1387,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "sessionId",
+        "volumeUuid"
+      ],
+      "confidence": "high",
+      "reasoning": "buildTmpSessionDir is a private helper with no caller trust check; both parameters flow directly into file path construction without sanitization.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerService.java",
+      "function": "buildTmpSessionDir",
+      "lineno": 1389,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "sessionId",
+        "volumeUuid"
+      ],
+      "confidence": "medium",
+      "reasoning": "buildTmpSessionDir directly uses sessionId and volumeUuid to construct a File path with no caller trust check in this method.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerService.java",
+      "function": "buildSessionDir",
+      "lineno": 1392,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "sessionId",
+        "params"
+      ],
+      "confidence": "medium",
+      "reasoning": "buildSessionDir is a private helper; no permission or UID check visible in its body; trust depends entirely on callers.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerService.java",
+      "function": "buildSessionDir",
+      "lineno": 1395,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "sessionId",
+        "params"
+      ],
+      "confidence": "medium",
+      "reasoning": "buildSessionDir is a private helper; no caller-trust check visible in its body. sessionId and params.volumeUuid flow directly into the new File path.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "filterFiles",
+      "lineno": 1732,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "assertCallerIsOwnerRootOrVerifier",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "filterFiles is a private static helper called internally; callers like getNames() are guarded by assertCallerIsOwnerRootOrVerifier() before reaching it.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "filterFiles",
+      "lineno": 1735,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "parent",
+        "names"
+      ],
+      "confidence": "medium",
+      "reasoning": "filterFiles is a private static helper with no caller-trust check; names and parent flow directly into new File without sanitisation.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "getArtManagedFilePathsLocked",
+      "lineno": 1750,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "getArtManagedFilePathsLocked is a private internal method with no caller trust check; it uses only internal state, no external parameters.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "getArtManagedFilePathsLocked",
+      "lineno": 1754,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "getArtManagedFilePathsLocked is a private internal method with no parameters; uses internal state (stageDir, mFiles) with no caller trust check visible.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "getAddedApkLitesLocked",
+      "lineno": 1778,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "getAddedApkLitesLocked is a private internal method with no parameters; it operates on internal session state with no caller trust check visible.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "getAddedApkLitesLocked",
+      "lineno": 1808,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Sink uses internal state (stageDir, mFiles via getInstallationFilesLocked) with no caller trust check in getAddedApkLitesLocked.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "requestChecksums",
+      "lineno": 1902,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "assertCallerIsOwnerRootOrVerifier",
+      "untrusted_params": [
+        "name",
+        "optional",
+        "required",
+        "trustedInstallers",
+        "onChecksumsReadyListener"
+      ],
+      "confidence": "high",
+      "reasoning": "assertCallerIsOwnerRootOrVerifier() is called immediately at line 1903 before any sink usage, gating all parameters.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "requestChecksums",
+      "lineno": 1904,
+      "sink_type": "new_File",
+      "trust_check": "assertCallerIsOwnerRootOrVerifier",
+      "untrusted_params": [
+        "name"
+      ],
+      "confidence": "high",
+      "reasoning": "assertCallerIsOwnerRootOrVerifier() is called before the sink, but the caller-supplied 'name' flows directly into new File(stageDir, name) unsanitised.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "createRemoveSplitMarkerLocked",
+      "lineno": 1948,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "assertCallerIsOwnerRootOrVerifier",
+      "untrusted_params": [
+        "splitName"
+      ],
+      "confidence": "high",
+      "reasoning": "removeSplit calls assertCallerIsOwnerOrRoot() before invoking createRemoveSplitMarkerLocked with caller-supplied splitName, but splitName is validated by getRemoveMarkerName.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "createRemoveSplitMarkerLocked",
+      "lineno": 1950,
+      "sink_type": "new_File",
+      "trust_check": "assertCallerIsOwnerRootOrVerifier",
+      "untrusted_params": [
+        "splitName"
+      ],
+      "confidence": "high",
+      "reasoning": "assertCallerIsOwnerOrRoot() is called in removeSplit before createRemoveSplitMarkerLocked, but splitName flows unsanitized except via FileUtils.isValidExtFilename check.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "getTmpAppMetadataFile",
+      "lineno": 1983,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "getTmpAppMetadataFile is a private helper using only internal fields (params.volumeUuid, sessionId); no caller trust check in its body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "getTmpAppMetadataFile",
+      "lineno": 1984,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "getTmpAppMetadataFile is a private helper using only internal session state (params.volumeUuid, sessionId); no caller trust check in this method itself.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "getStagedAppMetadataFile",
+      "lineno": 1988,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "getStagedAppMetadataFile is a private helper using only constants (stageDir, APP_METADATA_FILE_NAME); no caller trust check in its body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "getStagedAppMetadataFile",
+      "lineno": 1989,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "getStagedAppMetadataFile uses only constants (stageDir, APP_METADATA_FILE_NAME); no parameters and no caller trust check needed.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "stageViaHardLink",
+      "lineno": 2076,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "hasSystemUid",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Method checks Binder.getCallingUid() == SYSTEM_UID before using 'path', rejecting non-system callers with SecurityException.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "stageViaHardLink",
+      "lineno": 2083,
+      "sink_type": "new_File",
+      "trust_check": "hasSystemUid",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Method checks Binder.getCallingUid() == SYSTEM_UID before proceeding; path parameter flows in but caller is trusted system.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "doWriteInternal",
+      "lineno": 2125,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "other",
+      "untrusted_params": [
+        "name",
+        "offsetBytes",
+        "lengthBytes",
+        "incomingFd"
+      ],
+      "confidence": "high",
+      "reasoning": "Callers (openWrite, write) invoke assertCanWrite() before doWriteInternal; openWriteAppMetadata uses assertCallerIsOwnerOrRoot(). doWriteInternal itself has no check.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "doWriteInternal",
+      "lineno": 2151,
+      "sink_type": "new_File",
+      "trust_check": "clearCallingIdentity_block",
+      "untrusted_params": [
+        "name"
+      ],
+      "confidence": "high",
+      "reasoning": "name is validated by isValidExtFilename before use, and sink is wrapped in clearCallingIdentity/restoreCallingIdentity block.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "openReadInternalLocked",
+      "lineno": 2242,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "assertCallerIsOwnerRootOrVerifier",
+      "untrusted_params": [
+        "name"
+      ],
+      "confidence": "high",
+      "reasoning": "openRead calls assertCallerIsOwnerOrRoot() before invoking openReadInternalLocked; name is validated by isValidExtFilename but still caller-supplied.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "openReadInternalLocked",
+      "lineno": 2247,
+      "sink_type": "new_File",
+      "trust_check": "assertCallerIsOwnerRootOrVerifier",
+      "untrusted_params": [
+        "name"
+      ],
+      "confidence": "high",
+      "reasoning": "openRead calls assertCallerIsOwnerOrRoot() before openReadInternalLocked; name is validated by isValidExtFilename but still caller-supplied.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "prepareInheritedFiles",
+      "lineno": 3845,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "prepareInheritedFiles is a private method with no parameters; no caller-trust check visible in the enclosing body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "prepareInheritedFiles",
+      "lineno": 3876,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Sink uses only internal state (toDir/stageDir and constant string 'oat'); no caller trust check visible in this method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "prepareInheritedFiles",
+      "lineno": 3891,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "medium",
+      "reasoning": "The sink uses internally resolved fields (mResolvedNativeLibPaths, stageDir) with no external caller trust check visible in this method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "prepareInheritedFiles",
+      "lineno": 3897,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "No caller trust check visible; sink uses internally resolved fields (mResolvedNativeLibPaths, libDir) derived from system state, not external parameters.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "prepareExtractNativeLibraries",
+      "lineno": 3965,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "prepareExtractNativeLibraries takes no parameters and operates on internal session state; no caller identity check is visible.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "prepareExtractNativeLibraries",
+      "lineno": 3977,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "The sink uses internal field `stageDir` and constant `LIB_DIR_NAME`. No caller trust check is visible in the method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "validateApexInstallLocked",
+      "lineno": 4402,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "validateApexInstallLocked is a private internal method with no parameters; no caller-trust check visible in the shown body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "validateApexInstallLocked",
+      "lineno": 4427,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "No caller trust check in validateApexInstallLocked; sink uses internal stageDir and validated targetName from FileUtils.isValidExtFilename check.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "validateApkInstallLocked",
+      "lineno": 4465,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "validateApkInstallLocked takes no parameters and no caller-trust check is visible in the method body; it operates on session state.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "validateApkInstallLocked",
+      "lineno": 4567,
+      "sink_type": "new_File",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "targetName is validated via FileUtils.isValidExtFilename before use; stageDir is internal session state, not caller-supplied parameter.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "validateApkInstallLocked",
+      "lineno": 4784,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "The File is constructed from appInfo.getBaseCodePath() (system-derived path) with hardcoded 'oat' child. No caller parameters flow into the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "validateApkInstallLocked",
+      "lineno": 4828,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Sink uses internally derived packageInstallDir from appInfo.getBaseCodePath() and a constant LIB_DIR_NAME; no caller-supplied parameters flow in.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "validateApkInstallLocked",
+      "lineno": 4829,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Sink uses only internal constants (LIB_DIR_NAME, LIB64_DIR_NAME) and server-derived packageInstallDir from appInfo, no caller-supplied params flow in.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "maybeStageDigestsLocked",
+      "lineno": 4967,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "origFile",
+        "targetFile",
+        "splitName"
+      ],
+      "confidence": "medium",
+      "reasoning": "Private internal method called during install staging; no explicit caller identity check visible in this method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "maybeStageDigestsLocked",
+      "lineno": 4980,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "targetFile"
+      ],
+      "confidence": "medium",
+      "reasoning": "targetFile.getName() flows into buildDigestsPathForApk and then into new File(stageDir, ...) without explicit caller permission check in this method.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "maybeStageDigestsLocked",
+      "lineno": 5001,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "File path is derived from internal stageDir and computed digest path constants, not from caller-supplied parameters. No caller trust check visible.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "validateArtManagedInstallFiles",
+      "lineno": 5214,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "artManagedFilePaths"
+      ],
+      "confidence": "medium",
+      "reasoning": "No caller-trust check visible in validateArtManagedInstallFiles; artManagedFilePaths flows directly into Files.delete and ArtManagedInstallFileHelper.validateFiles.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "validateArtManagedInstallFiles",
+      "lineno": 5227,
+      "sink_type": "paths_get",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "artManagedFilePaths"
+      ],
+      "confidence": "medium",
+      "reasoning": "Path from artManagedFilePaths flows via ArtManagedInstallFileHelper.validateFiles into Files.delete with no explicit caller trust check visible.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "copyFiles",
+      "lineno": 5404,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "fromFiles",
+        "toDir"
+      ],
+      "confidence": "medium",
+      "reasoning": "Private static method with no caller-trust check visible; file paths from parameters flow directly into copy/chmod/rename operations.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "copyFiles",
+      "lineno": 5423,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "fromFiles"
+      ],
+      "confidence": "medium",
+      "reasoning": "Static private method with no caller trust check; fromFile.getName() from parameter flows directly into new File construction without sanitization.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "prepareDataLoaderLocked",
+      "lineno": 5797,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "prepareDataLoaderLocked is a private internal method with no parameters; no caller-trust check visible in the shown body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "prepareDataLoaderLocked",
+      "lineno": 5810,
+      "sink_type": "new_File",
+      "trust_check": "assertCallerIsOwnerRootOrVerifier",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Files added via addFile/removeFile require assertCallerIsOwnerOrRoot(); sink uses internal stageDir and validated file names from mFiles.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "prepareDataLoaderLocked",
+      "lineno": 5814,
+      "sink_type": "new_File",
+      "trust_check": "assertCallerIsOwnerRootOrVerifier",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Files added via addFile/removeFile require assertCallerIsOwnerOrRoot(); sink uses internal state (stageDir, file names) not direct caller params.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "buildAppIconFile",
+      "lineno": 6805,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "sessionId",
+        "sessionsDir"
+      ],
+      "confidence": "high",
+      "reasoning": "buildAppIconFile constructs a File path from sessionId and sessionsDir with no caller identity or permission check visible.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerSession.java",
+      "function": "buildAppIconFile",
+      "lineno": 6806,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "sessionId",
+        "sessionsDir"
+      ],
+      "confidence": "high",
+      "reasoning": "Static helper method constructs a File path from sessionId and sessionsDir with no caller trust check visible.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/ShortcutService.java",
+      "function": "getBaseStateFile",
+      "lineno": 760,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "getBaseStateFile takes no parameters and uses only internal constants/paths; no caller trust check is present.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/ShortcutService.java",
+      "function": "getBaseStateFile",
+      "lineno": 761,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Method takes no parameters; file path built from internal system data path constant and hardcoded filename. No caller trust check needed or present.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/ShortcutService.java",
+      "function": "getBaseStateFile",
+      "lineno": 762,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "getBaseStateFile takes no parameters; file path comes from internal injectSystemDataPath() and constants only, no caller trust check needed.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/ShortcutService.java",
+      "function": "getBaseStateFile",
+      "lineno": 764,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Method takes no parameters; file path built entirely from internal constants and injectSystemDataPath(). No caller trust check present.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/ShortcutService.java",
+      "function": "getUserFile",
+      "lineno": 1090,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "medium",
+      "reasoning": "getUserFile uses userId directly to construct file paths with no visible caller permission or identity check in the method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/ShortcutService.java",
+      "function": "getUserFile",
+      "lineno": 1091,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "medium",
+      "reasoning": "getUserFile uses userId directly in injectUserDataPath to construct file path with no caller identity or permission check visible in this method.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/ShortcutService.java",
+      "function": "getUserFile",
+      "lineno": 1092,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "medium",
+      "reasoning": "userId flows directly into injectUserDataPath() to construct file paths; no caller permission or identity check visible in getUserFile body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/ShortcutService.java",
+      "function": "getUserFile",
+      "lineno": 1094,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "medium",
+      "reasoning": "userId flows directly into injectUserDataPath() and new File() with no caller permission or identity check visible in this method.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/ShortcutService.java",
+      "function": "injectSaveUser",
+      "lineno": 1102,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "medium",
+      "reasoning": "injectSaveUser takes userId and uses it for file operations with no visible caller permission or identity check in the visible body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/ShortcutService.java",
+      "function": "injectSaveUser",
+      "lineno": 1114,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "medium",
+      "reasoning": "userId flows directly into injectUserDataPath and new File construction without any caller permission or identity check visible in this method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/ShortcutService.java",
+      "function": "injectSaveUser",
+      "lineno": 1115,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "medium",
+      "reasoning": "userId flows into injectUserDataPath and then into new File construction without visible caller permission enforcement in this method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/ShortcutService.java",
+      "function": "cleanupBitmapsForPackage",
+      "lineno": 1450,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId",
+        "packageName"
+      ],
+      "confidence": "high",
+      "reasoning": "cleanupBitmapsForPackage is public with no permission check; userId and packageName flow directly into file path construction and deletion.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/ShortcutService.java",
+      "function": "cleanupBitmapsForPackage",
+      "lineno": 1451,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId",
+        "packageName"
+      ],
+      "confidence": "medium",
+      "reasoning": "No permission or identity check visible in cleanupBitmapsForPackage; both userId and packageName flow directly into new File construction.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/ShortcutService.java",
+      "function": "openIconFileForWrite",
+      "lineno": 1523,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId",
+        "shortcut"
+      ],
+      "confidence": "medium",
+      "reasoning": "openIconFileForWrite uses userId and shortcut.getPackage() to build file paths with no visible caller permission or identity check in this method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/ShortcutService.java",
+      "function": "openIconFileForWrite",
+      "lineno": 1524,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "shortcut"
+      ],
+      "confidence": "medium",
+      "reasoning": "No caller permission check in openIconFileForWrite; shortcut.getPackage() flows directly into new File path construction without sanitization.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/ShortcutService.java",
+      "function": "openIconFileForWrite",
+      "lineno": 1537,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "shortcut"
+      ],
+      "confidence": "medium",
+      "reasoning": "The filename is time-based (not from caller), but packagePath uses shortcut.getPackage() from caller-supplied ShortcutInfo without visible sanitization in this method.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/ShortcutService.java",
+      "function": "getShortcutIconParcelFileDescriptor",
+      "lineno": 3454,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "p",
+        "shortcutInfo"
+      ],
+      "confidence": "medium",
+      "reasoning": "Private helper method opens file from path derived from parameters; no caller-trust check visible in this method body itself.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/ShortcutService.java",
+      "function": "getShortcutIconParcelFileDescriptor",
+      "lineno": 3464,
+      "sink_type": "parcel_fd_open",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "p",
+        "shortcutInfo"
+      ],
+      "confidence": "medium",
+      "reasoning": "No explicit caller permission check in getShortcutIconParcelFileDescriptor; path derived from shortcutInfo/p passed without sanitization.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/ShortcutService.java",
+      "function": "injectUserDataPath",
+      "lineno": 5138,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "injectUserDataPath is a @VisibleForTesting injection point with no caller trust check; userId flows directly into Environment.getDataSystemCeDirectory.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/ShortcutService.java",
+      "function": "injectUserDataPath",
+      "lineno": 5139,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "medium",
+      "reasoning": "Method is a @VisibleForTesting injection point; userId flows directly into new File without any caller identity or permission check visible.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/ShortcutService.java",
+      "function": "getDumpPath",
+      "lineno": 5142,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "getDumpPath takes no parameters and has no caller identity or permission check before constructing and returning the file path.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/ShortcutService.java",
+      "function": "getDumpPath",
+      "lineno": 5143,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "getDumpPath takes no parameters and uses only constants (USER_SYSTEM, DIRECTORY_DUMP); no caller trust check visible.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/ShortcutService.java",
+      "function": "getUserBitmapFilePath",
+      "lineno": 5173,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "getUserBitmapFilePath directly uses userId parameter to construct a file path with no caller identity or permission check visible.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/ShortcutService.java",
+      "function": "getUserBitmapFilePath",
+      "lineno": 5174,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "medium",
+      "reasoning": "No permission or identity check visible in getUserBitmapFilePath; userId flows directly into file path construction without sanitization.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "UserManagerService",
+      "lineno": 1135,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "This is a constructor, not a binder call handler. No caller trust check is present; parameters come from internal system code only.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "UserManagerService",
+      "lineno": 1150,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "dataDir"
+      ],
+      "confidence": "medium",
+      "reasoning": "Constructor uses dataDir parameter directly in new File() with no caller trust check; called internally but dataDir flows unvalidated into sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "UserManagerService",
+      "lineno": 1153,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Sink is in constructor using constants (USER_SYSTEM, USER_INFO_DIR) and internal dataDir parameter; no caller trust check needed.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "UserManagerService",
+      "lineno": 1158,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Constructor initializes internal file paths using constants and dataDir parameter; no caller trust check needed as this is service initialization code.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "UserManagerService",
+      "lineno": 1159,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "This is a constructor initializing internal file paths from constants (USER_LIST_PERF_FILENAME) and system directories; no external caller input flows into the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "getUserIcon",
+      "lineno": 3686,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "other",
+      "untrusted_params": [
+        "targetUserId"
+      ],
+      "confidence": "high",
+      "reasoning": "hasManageUsersOrPermission check gates the sink; targetUserId flows into file open without further sanitisation beyond user info lookup.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "getUserIcon",
+      "lineno": 3712,
+      "sink_type": "parcel_fd_open",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "hasManageUsersOrPermission check gates entry; iconPath comes from internal UserInfo state, not caller-supplied parameter targetUserId after validation.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "writeBitmapLP",
+      "lineno": 4838,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "info",
+        "bitmap"
+      ],
+      "confidence": "high",
+      "reasoning": "writeBitmapLP is a private internal method with no caller-trust check visible; it directly writes bitmap to filesystem using caller-supplied parameters.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "writeBitmapLP",
+      "lineno": 4840,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "info"
+      ],
+      "confidence": "medium",
+      "reasoning": "writeBitmapLP uses info.id directly in file path construction with no caller trust check visible in this method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "writeBitmapLP",
+      "lineno": 4841,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "info",
+        "bitmap"
+      ],
+      "confidence": "medium",
+      "reasoning": "writeBitmapLP is a private internal method; no caller-trust check visible in its body. Trust depends on callers upstream.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "writeBitmapLP",
+      "lineno": 4842,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "info",
+        "bitmap"
+      ],
+      "confidence": "medium",
+      "reasoning": "writeBitmapLP uses info.id to construct file path; no caller trust check visible in this method body itself.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "getUserListFile",
+      "lineno": 5081,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "filename"
+      ],
+      "confidence": "medium",
+      "reasoning": "Private method called internally; no caller permission check visible. The File parameter flows directly into ResilientAtomicFile construction without sanitization.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "getUserListFile",
+      "lineno": 5082,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "filename"
+      ],
+      "confidence": "high",
+      "reasoning": "No caller trust check in getUserListFile; filename parameter flows directly into new File() sink without sanitization.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "getUserListFile",
+      "lineno": 5083,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "filename"
+      ],
+      "confidence": "high",
+      "reasoning": "Private internal method with no caller trust check; filename parameter flows directly into new File() sink without sanitization.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "getUserFile",
+      "lineno": 5706,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "getUserFile is a private helper; userId flows directly into file path construction with no caller identity or permission check visible.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "getUserFile",
+      "lineno": 5707,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "getUserFile is a private internal method; userId flows directly into new File() with no caller permission or identity check visible.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "getUserFile",
+      "lineno": 5708,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "getUserFile is a private internal method; userId flows directly into new File path construction with no caller permission or identity check visible.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "getUserFile",
+      "lineno": 5709,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "medium",
+      "reasoning": "Private method uses userId directly in file path construction with no caller permission or identity check visible in this body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "cleanAppRestrictionsForPackageLAr",
+      "lineno": 6195,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "pkg",
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "Private static helper method with no permission or identity check; pkg and userId flow directly into file path construction and deletion.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "cleanAppRestrictionsForPackageLAr",
+      "lineno": 6197,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "pkg",
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "Private static method with no caller trust check; both pkg and userId flow directly into file path construction without sanitization.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "readApplicationRestrictionsLAr",
+      "lineno": 7609,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Caller of readApplicationRestrictionsLAr checks via checkSystemOrRoot if userId/packageName don't match caller; params are pre-validated before this private method.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "readApplicationRestrictionsLAr",
+      "lineno": 7611,
+      "sink_type": "new_File",
+      "trust_check": "other",
+      "untrusted_params": [
+        "packageName",
+        "userId"
+      ],
+      "confidence": "medium",
+      "reasoning": "Caller checks via checkSystemOrRoot or same-user/same-app validation in getApplicationRestrictionsForUser before reaching this private method.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "writeApplicationRestrictionsLAr",
+      "lineno": 7726,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "packageName",
+        "restrictions",
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "writeApplicationRestrictionsLAr is a private static helper with no caller-trust check visible; parameters flow directly into file write.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "writeApplicationRestrictionsLAr",
+      "lineno": 7728,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "packageName",
+        "userId"
+      ],
+      "confidence": "medium",
+      "reasoning": "Private internal method with no caller permission check; packageName and userId flow directly into file path construction without sanitization.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/recoverysystem/RecoverySystemService.java",
+      "function": "<top-level>",
+      "lineno": 228,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "context"
+      ],
+      "confidence": "high",
+      "reasoning": "PreferencesManager constructor uses constants (USER_SYSTEM, METRICS_DIR) and the passed context with no caller trust check visible.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/recoverysystem/RecoverySystemService.java",
+      "function": "<top-level>",
+      "lineno": 228,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "File path uses only constants (METRICS_DIR, METRICS_PREFS_FILE) and system environment path; no caller parameters flow into the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/recoverysystem/RecoverySystemService.java",
+      "function": "<top-level>",
+      "lineno": 230,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "File path uses only hardcoded constants (METRICS_DIR, METRICS_PREFS_FILE) and system environment; no caller-supplied input flows into the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/rollback/RollbackManagerServiceImpl.java",
+      "function": "<top-level>",
+      "lineno": 191,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Sink is in the constructor using only constants (Environment.getDataDirectory()), no caller trust check needed or present.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/rollback/RollbackManagerServiceImpl.java",
+      "function": "<top-level>",
+      "lineno": 191,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Sink uses only hardcoded constants (Environment.getDataDirectory(), string literals) in constructor; no caller trust check needed or present.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/rollback/RollbackManagerServiceImpl.java",
+      "function": "<top-level>",
+      "lineno": 192,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Sink is in constructor using hardcoded constant strings with Environment.getDataDirectory(); no caller trust check needed or present.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/security/advancedprotection/AdvancedProtectionService.java",
+      "function": "initSharedPreferences",
+      "lineno": 441,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "initSharedPreferences is a private internal method with no parameters; no caller-trust check is present in the visible body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/security/advancedprotection/AdvancedProtectionService.java",
+      "function": "initSharedPreferences",
+      "lineno": 444,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "initSharedPreferences uses only constants (PREFERENCE) and system directory; no caller parameters flow into the File constructor.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/textclassifier/IconsContentProvider.java",
+      "function": "openFile",
+      "lineno": 66,
+      "sink_type": "content_provider_open_file",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "uri"
+      ],
+      "confidence": "high",
+      "reasoning": "No permission or caller identity check before opening pipe; uri is parsed and used directly without sanitization.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/tv/TvInputManagerService.java",
+      "function": "openDvbDevice",
+      "lineno": 2649,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "other",
+      "untrusted_params": [
+        "info",
+        "deviceType"
+      ],
+      "confidence": "high",
+      "reasoning": "DVB_DEVICE permission checked via checkCallingPermission before sink; info and deviceType flow unsanitised into file path construction.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/tv/TvInputManagerService.java",
+      "function": "openDvbDevice",
+      "lineno": 2709,
+      "sink_type": "parcel_fd_open",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [
+        "info",
+        "deviceType"
+      ],
+      "confidence": "high",
+      "reasoning": "checkCallingPermission for DVB_DEVICE permission is enforced before the sink; info and deviceType flow unsanitized into the file path.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/uri/UriGrantsManagerService.java",
+      "function": "UriGrantsManagerService",
+      "lineno": 181,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "systemDir",
+        "commitTag"
+      ],
+      "confidence": "high",
+      "reasoning": "Constructor body initializes fields from parameters with no caller identity or permission check before creating AtomicFile sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/uri/UriGrantsManagerService.java",
+      "function": "UriGrantsManagerService",
+      "lineno": 183,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "systemDir"
+      ],
+      "confidence": "high",
+      "reasoning": "Constructor uses systemDir parameter directly in new File() with no caller trust check; called internally from system service initialization.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/vibrator/VibratorManagerService.java",
+      "function": "parseXml",
+      "lineno": 3417,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "xml"
+      ],
+      "confidence": "high",
+      "reasoning": "The xml parameter flows directly into VibrationXmlParser.parseDocument without any caller identity or permission check visible in the method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/vibrator/VibratorManagerService.java",
+      "function": "parseXml",
+      "lineno": 3425,
+      "sink_type": "path_resolve",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "xml"
+      ],
+      "confidence": "high",
+      "reasoning": "Shell command parses caller-supplied xml string directly into resolve() with no permission or identity check visible in the method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wallpaper/WallpaperManagerService.java",
+      "function": "WallpaperObserver",
+      "lineno": 243,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "wallpaper"
+      ],
+      "confidence": "medium",
+      "reasoning": "Constructor takes WallpaperData directly with no permission or identity check before using wallpaper.userId in file operations.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wallpaper/WallpaperManagerService.java",
+      "function": "WallpaperObserver",
+      "lineno": 249,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Constructor uses internal WallpaperData and constants (WALLPAPER, WALLPAPER_LOCK_ORIG); no external caller input flows into the File creation.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wallpaper/WallpaperManagerService.java",
+      "function": "WallpaperObserver",
+      "lineno": 250,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Sink uses only internal constants (mWallpaperDir, WALLPAPER_LOCK_ORIG) derived from system state, no caller-trust check present.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wallpaper/WallpaperManagerService.java",
+      "function": "updateWallpapers",
+      "lineno": 269,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "event",
+        "path"
+      ],
+      "confidence": "medium",
+      "reasoning": "updateWallpapers is called from FileObserver callbacks with no caller identity check; path and event flow directly into file operations and wallpaper updates.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wallpaper/WallpaperManagerService.java",
+      "function": "updateWallpapers",
+      "lineno": 272,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "path"
+      ],
+      "confidence": "high",
+      "reasoning": "The `path` parameter from FileObserver event is used directly in new File() with no caller trust or sanitization check visible.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wallpaper/WallpaperManagerService.java",
+      "function": "errorCheck",
+      "lineno": 1776,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userID"
+      ],
+      "confidence": "medium",
+      "reasoning": "errorCheck is a private method called internally; no caller permission check guards the userID parameter flowing into file operations.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wallpaper/WallpaperManagerService.java",
+      "function": "errorCheck",
+      "lineno": 1778,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userID"
+      ],
+      "confidence": "medium",
+      "reasoning": "errorCheck is called internally (onBootPhase, onUserSwitching) with no caller permission check; userID flows directly into new File via getWallpaperDir.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wallpaper/WallpaperManagerService.java",
+      "function": "getWallpaperWithFeature",
+      "lineno": 2251,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "other",
+      "untrusted_params": [
+        "callingPkg",
+        "callingFeatureId",
+        "wallpaperUserId",
+        "which",
+        "getCropped"
+      ],
+      "confidence": "high",
+      "reasoning": "Permission checked via hasPermission(READ_WALLPAPER_INTERNAL) or checkPermissionReadImages; wallpaperUserId sanitized via ActivityManager.handleIncomingUser before sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wallpaper/WallpaperManagerService.java",
+      "function": "getWallpaperWithFeature",
+      "lineno": 2300,
+      "sink_type": "parcel_fd_open",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Caller must hold READ_WALLPAPER_INTERNAL, MANAGE_EXTERNAL_STORAGE, or pass checkPermissionReadImages before the sink is reached.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wallpaper/WallpaperManagerService.java",
+      "function": "getWallpaperInfoFile",
+      "lineno": 2501,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "getWallpaperInfoFile uses userId directly to open a file with no permission check, no handleIncomingUser, and no caller identity validation.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wallpaper/WallpaperManagerService.java",
+      "function": "getWallpaperInfoFile",
+      "lineno": 2504,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "getWallpaperInfoFile uses userId directly to build a file path with no permission check or identity validation visible in the method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wallpaper/WallpaperManagerService.java",
+      "function": "getWallpaperInfoFile",
+      "lineno": 2510,
+      "sink_type": "parcel_fd_open",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "getWallpaperInfoFile opens a file for the caller-supplied userId with no permission check or identity validation visible in the method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wallpaper/WallpaperManagerService.java",
+      "function": "updateWallpaperBitmapLocked",
+      "lineno": 3218,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "clearCallingIdentity_block",
+      "untrusted_params": [
+        "name",
+        "extras"
+      ],
+      "confidence": "medium",
+      "reasoning": "Caller context uses Binder.restoreCallingIdentity seen nearby; name and extras flow into wallpaper state without explicit permission check in this method.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wallpaper/WallpaperManagerService.java",
+      "function": "updateWallpaperBitmapLocked",
+      "lineno": 3229,
+      "sink_type": "parcel_fd_open",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "name",
+        "wallpaper"
+      ],
+      "confidence": "medium",
+      "reasoning": "No caller permission or identity check visible in updateWallpaperBitmapLocked; it's a private helper but callers must enforce trust externally.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java",
+      "function": "getTaskDescriptionIcon",
+      "lineno": 3288,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "filePath validated via UID match or enforceActivityTaskPermission, then path sanitized against legitimate directory before sink call.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java",
+      "function": "getTaskDescriptionIcon",
+      "lineno": 3318,
+      "sink_type": "new_File",
+      "trust_check": "other",
+      "untrusted_params": [
+        "filePath"
+      ],
+      "confidence": "high",
+      "reasoning": "enforceActivityTaskPermission called when UID mismatch; filePath validated against known activity icon paths and suffix before sink use.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/WindowManagerService.java",
+      "function": "createWatermark",
+      "lineno": 6878,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "createWatermark takes no parameters and has no caller identity/permission check before reading /system/etc/setup.conf and creating a Watermark.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/WindowManagerService.java",
+      "function": "createWatermark",
+      "lineno": 6887,
+      "sink_type": "file_input_stream",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "createWatermark reads a hardcoded system path '/system/etc/setup.conf'; no caller parameters flow into the sink, and no trust check is present.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "removeUserData",
+      "lineno": 2372,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userHandle"
+      ],
+      "confidence": "medium",
+      "reasoning": "removeUserData takes userHandle parameter with no visible permission or identity check in the method body before using it.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "removeUserData",
+      "lineno": 2405,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userHandle"
+      ],
+      "confidence": "medium",
+      "reasoning": "removeUserData uses userHandle directly in new File() with no caller permission check visible in the method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "makeJournaledFile",
+      "lineno": 3317,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId",
+        "fileName"
+      ],
+      "confidence": "medium",
+      "reasoning": "makeJournaledFile is a private helper with no caller-trust check; userId and fileName flow directly into file path construction.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "makeJournaledFile",
+      "lineno": 3318,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId",
+        "fileName"
+      ],
+      "confidence": "medium",
+      "reasoning": "makeJournaledFile is a private internal method with no caller-trust check; userId and fileName flow directly into new File construction.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "getTransferOwnershipBundle",
+      "lineno": 20391,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Preconditions.checkCallAuthorization(isProfileOwner(caller) || isDefaultDeviceOwner(caller)) gates the sink; no untrusted params flow in.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "getTransferOwnershipBundle",
+      "lineno": 20398,
+      "sink_type": "new_File",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Preconditions.checkCallAuthorization(isProfileOwner(caller) || isDefaultDeviceOwner(caller)) gates the sink; no external params flow into the File path.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "getTransferOwnershipBundle",
+      "lineno": 20404,
+      "sink_type": "file_input_stream",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Preconditions.checkCallAuthorization verifies caller is profile owner or device owner before file access; no external params flow to sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "saveTransferOwnershipBundleLocked",
+      "lineno": 20603,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "bundle",
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "saveTransferOwnershipBundleLocked is package-visible with no caller identity or permission check; bundle and userId flow directly into file write.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "saveTransferOwnershipBundleLocked",
+      "lineno": 20604,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "medium",
+      "reasoning": "saveTransferOwnershipBundleLocked is a package-private helper; no caller permission check visible in this method body; userId flows into file path.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "deleteTransferOwnershipBundleLocked",
+      "lineno": 20626,
+      "sink_type": "binder_stub_reaches_sink",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "deleteTransferOwnershipBundleLocked is a package-private method with no caller identity or permission check; userId flows directly into file deletion.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "deleteTransferOwnershipBundleLocked",
+      "lineno": 20627,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "medium",
+      "reasoning": "deleteTransferOwnershipBundleLocked is a private/internal method with no visible caller-trust check; userId flows directly into new File path.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/telephony/java/android/telephony/mbms/MbmsTempFileProvider.java",
+      "function": "openFile",
+      "lineno": 82,
+      "sink_type": "content_provider_open_file",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Comment states ContentProvider already checked granted permissions; attachInfo enforces non-exported + grantUriPermissions; getFileForUri validates path stays within temp dir.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/telephony/java/android/telephony/mbms/MbmsTempFileProvider.java",
+      "function": "openFile",
+      "lineno": 87,
+      "sink_type": "parcel_fd_open",
+      "trust_check": "checkCallingUriPermission",
+      "untrusted_params": [
+        "uri",
+        "mode"
+      ],
+      "confidence": "high",
+      "reasoning": "Comment states ContentProvider already checked granted URI permissions; path is also canonicalized and confined to temp dir, but uri/mode flow directly to sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/telephony/java/android/telephony/mbms/MbmsTempFileProvider.java",
+      "function": "getFileForUri",
+      "lineno": 161,
+      "sink_type": "new_File",
+      "trust_check": "other",
+      "untrusted_params": [
+        "uri"
+      ],
+      "confidence": "high",
+      "reasoning": "Path traversal check at line 166 validates resolved path stays within tempFileDir root before returning; relPath from uri flows into sink but is canonicalized and bounded.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/telephony/java/android/telephony/mbms/MbmsTempFileProvider.java",
+      "function": "getEmbmsTempFileDir",
+      "lineno": 183,
+      "sink_type": "new_File",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Sink uses only context.getFilesDir() and a constant DEFAULT_TOP_LEVEL_TEMP_DIRECTORY; no external caller-controlled input flows in.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "packages/modules/Bluetooth/android/app/src/com/android/bluetooth/avrcpcontroller/AvrcpCoverArtProvider.java",
+      "function": "openFile",
+      "lineno": 77,
+      "sink_type": "content_provider_open_file",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "uri",
+        "mode"
+      ],
+      "confidence": "high",
+      "reasoning": "No permission check or caller identity validation before using uri parameters to open and return a file descriptor.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "packages/modules/Bluetooth/android/app/src/com/android/bluetooth/map/MmsFileProvider.java",
+      "function": "openFile",
+      "lineno": 95,
+      "sink_type": "content_provider_open_file",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "uri"
+      ],
+      "confidence": "high",
+      "reasoning": "No permission or caller identity check before openPipeHelper; uri last segment flows directly into MMS content URI construction.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "packages/providers/DownloadProvider/src/com/android/providers/downloads/DownloadProvider.java",
+      "function": "openFile",
+      "lineno": 1742,
+      "sink_type": "content_provider_open_file",
+      "trust_check": "other",
+      "untrusted_params": [
+        "uri"
+      ],
+      "confidence": "high",
+      "reasoning": "A probe query() is called first under caller identity to enforce access control before clearing identity for internal column access.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "packages/providers/DownloadProvider/src/com/android/providers/downloads/DownloadProvider.java",
+      "function": "openFile",
+      "lineno": 1812,
+      "sink_type": "parcel_fd_open",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Caller identity checked via query() before clearing identity; file path validated via Helpers.isFilenameValid(); uri-based access control enforced through probeCursor query.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "packages/providers/MediaProvider/apex/framework/java/android/provider/CloudMediaProvider.java",
+      "function": "openFile",
+      "lineno": 805,
+      "sink_type": "content_provider_open_file",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "uri",
+        "mode"
+      ],
+      "confidence": "high",
+      "reasoning": "openFile delegates directly to onOpenMedia using uri path segment with no caller identity or permission check visible.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "packages/providers/MediaProvider/apex/framework/java/android/provider/CloudMediaProvider.java",
+      "function": "openFile",
+      "lineno": 817,
+      "sink_type": "content_provider_open_file",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "uri",
+        "mode",
+        "signal"
+      ],
+      "confidence": "high",
+      "reasoning": "openFile extracts mediaId from uri and calls onOpenMedia with no caller identity or permission check visible.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "packages/providers/MediaProvider/apex/framework/java/android/provider/CloudMediaProvider.java",
+      "function": "openTypedAssetFile",
+      "lineno": 837,
+      "sink_type": "content_provider_open_file",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "uri",
+        "mimeTypeFilter",
+        "opts"
+      ],
+      "confidence": "high",
+      "reasoning": "No permission check or identity validation before delegating to onOpenPreview; uri and opts flow directly into the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "packages/providers/MediaProvider/apex/framework/java/android/provider/CloudMediaProvider.java",
+      "function": "openTypedAssetFile",
+      "lineno": 850,
+      "sink_type": "content_provider_open_file",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "uri",
+        "opts",
+        "signal"
+      ],
+      "confidence": "high",
+      "reasoning": "No permission check or identity validation before opening file; uri and opts flow directly into onOpenPreview without sanitization.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "packages/providers/MediaProvider/src/com/android/providers/media/MediaProvider.java",
+      "function": "ensureDefaultFolders",
+      "lineno": 1400,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "The sink uses volume.getPath() and a hardcoded folderName from DEFAULT_FOLDER_NAMES; no external caller parameters flow in, and no caller trust check is present.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "packages/providers/MediaProvider/src/com/android/providers/media/MediaProvider.java",
+      "function": "ensureThumbnailsValid",
+      "lineno": 1458,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Sink uses internal constants (dir from getThumbnailDirectories, FILE_DATABASE_UUID). No caller trust check visible; method is private, called internally.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "packages/providers/MediaProvider/src/com/android/providers/media/MediaProvider.java",
+      "function": "handlePickerFileOpen",
+      "lineno": 2841,
+      "sink_type": "file_input_stream",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "path",
+        "uid"
+      ],
+      "confidence": "medium",
+      "reasoning": "No explicit permission or identity check guards the sink; path segments and uid flow directly into file open without sanitization.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "packages/providers/MediaProvider/src/com/android/providers/media/MediaProvider.java",
+      "function": "renameForFuse",
+      "lineno": 3900,
+      "sink_type": "new_File",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "oldPath is validated via extractVolumePath and sanitizePath before use; uid-based identity cleared via clearLocalCallingIdentity with cached FUSE identity.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "packages/providers/MediaProvider/src/com/android/providers/media/MediaProvider.java",
+      "function": "renameForFuse",
+      "lineno": 3904,
+      "sink_type": "new_File",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Sink uses only constants (DIRECTORY_MEDIA) and a value derived from oldPath via extractVolumePath, but oldPath is validated via isPrivatePackagePathNotAccessibleByCaller and sanitizePath checks before this line.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "packages/providers/MediaProvider/src/com/android/providers/media/MediaProvider.java",
+      "function": "checkDefaultDirMissing",
+      "lineno": 5153,
+      "sink_type": "new_File",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "volumeName",
+        "file"
+      ],
+      "confidence": "medium",
+      "reasoning": "checkDefaultDirMissing uses volumeName and file path directly with no caller trust check; topLevelDir is validated as a default directory name only.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "packages/providers/MediaProvider/src/com/android/providers/media/MediaProvider.java",
+      "function": "resolvePlaylistMembersInternal",
+      "lineno": 9784,
+      "sink_type": "path_resolve",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "playlistUri"
+      ],
+      "confidence": "medium",
+      "reasoning": "Path resolution uses playlist file content from disk (members.get(i)) derived from playlistUri without explicit caller trust check in visible body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "packages/providers/MediaProvider/src/com/android/providers/media/MediaProvider.java",
+      "function": "openFile",
+      "lineno": 10069,
+      "sink_type": "content_provider_open_file",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "uri",
+        "mode"
+      ],
+      "confidence": "medium",
+      "reasoning": "openFile delegates to openFileCommon without any explicit caller permission or UID check before the sink call.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "packages/providers/MediaProvider/src/com/android/providers/media/MediaProvider.java",
+      "function": "openFile",
+      "lineno": 10081,
+      "sink_type": "content_provider_open_file",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "uri",
+        "mode",
+        "signal"
+      ],
+      "confidence": "high",
+      "reasoning": "No explicit permission or identity check guards the sink; uri, mode, and signal flow directly into openFileCommon without sanitization.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "packages/providers/MediaProvider/src/com/android/providers/media/MediaProvider.java",
+      "function": "openTypedAssetFile",
+      "lineno": 10203,
+      "sink_type": "content_provider_open_file",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "uri",
+        "mimeTypeFilter",
+        "opts"
+      ],
+      "confidence": "medium",
+      "reasoning": "openTypedAssetFile delegates to openTypedAssetFileCommon with no explicit caller permission check before the sink call.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "packages/providers/MediaProvider/src/com/android/providers/media/MediaProvider.java",
+      "function": "openTypedAssetFile",
+      "lineno": 10218,
+      "sink_type": "content_provider_open_file",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "uri",
+        "mimeTypeFilter",
+        "opts",
+        "signal"
+      ],
+      "confidence": "medium",
+      "reasoning": "No explicit caller permission check in openTypedAssetFile; delegates to openTypedAssetFileCommon which performs internal checks but no enforceCallingPermission at entry.",
+      "aosp_tag": "android-16.0.0_r4"
+    }
+  ]
+}

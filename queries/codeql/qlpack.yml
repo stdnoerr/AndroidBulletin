@@ -1,0 +1,9 @@
+name: absp/hunt-queries
+version: 0.0.1
+library: false
+description: Bulletin-corpus-derived + external CodeQL queries for AOSP Java framework EoP hunting.
+dependencies:
+  codeql/java-all: "*"
+default-suite:
+  - description: All hunt queries
+    queries: .

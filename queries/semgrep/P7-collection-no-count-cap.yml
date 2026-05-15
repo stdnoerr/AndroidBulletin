@@ -1,0 +1,49 @@
+rules:
+  - id: pm-collection-no-count-cap
+    languages: [java]
+    severity: INFO
+    message: >-
+      Caller-supplied value added to a collection (or map) inside a binder
+      Stub method without a size cap. Matches the pattern in CVE-2023-20922
+      (500-element cap added on setMimeGroup) and CVE-2023-40075 (cap moved /
+      added in similar position). Distinct from P3 (string-length cap) — P7
+      catches collection cardinality caps.
+    metadata:
+      plan_id: P7
+      source: corpus
+      source_bucket: "Framework / PackageManager"
+      source_cves:
+        - "CVE-2023-20922"
+        - "CVE-2023-40075"
+      broadened_from_exemplar: >-
+        Original exemplars added literal numeric `coll.size() >= N` checks
+        before `coll.add(item)`. Broadened to: any method whose body inserts
+        into a collection or map with no `.size()` comparison anywhere in
+        the same body. Heavy FP rate expected; LLM filter triages.
+      cwe:
+        - "CWE-770: Allocation of Resources Without Limits or Throttling"
+    patterns:
+      - pattern-inside: |
+          $RET $METHOD(...) { ... }
+      - pattern-either:
+          - pattern: $COLL.add($PARAM)
+          - pattern: $COLL.addAll($PARAM)
+          - pattern: $MAP.put($KEY, $PARAM)
+          - pattern: $MAP.putIfAbsent($KEY, $PARAM)
+          - pattern: $SET.put($KEY, $PARAM)
+      - pattern-not-inside: |
+          $RET $METHOD(...) { ... if ($COLL.size() < $N) { ... } ... }
+      - pattern-not-inside: |
+          $RET $METHOD(...) { ... if ($COLL.size() <= $N) { ... } ... }
+      - pattern-not-inside: |
+          $RET $METHOD(...) { ... if ($COLL.size() >= $N) { ... } ... }
+      - pattern-not-inside: |
+          $RET $METHOD(...) { ... if ($COLL.size() > $N) { ... } ... }
+      - pattern-not-inside: |
+          $RET $METHOD(...) { ... if ($MAP.size() < $N) { ... } ... }
+      - pattern-not-inside: |
+          $RET $METHOD(...) { ... if ($MAP.size() >= $N) { ... } ... }
+      - pattern-not-inside: |
+          $RET $METHOD(...) { ... checkArgument($COLL.size() < $N); ... }
+      - pattern-not-inside: |
+          $RET $METHOD(...) { ... Preconditions.checkArgument($COLL.size() < $N); ... }

@@ -1,0 +1,39 @@
+rules:
+  - id: pi-mutable-implicit-intent
+    languages: [java]
+    severity: WARNING
+    message: >-
+      PendingIntent constructed with FLAG_MUTABLE on an Intent that may lack
+      an explicit component. A malicious app can intercept or manipulate the
+      base Intent — classic PendingIntent hijack. See CVE-2020-0188,
+      CVE-2022-20223, Google's "Mutable PendingIntent" guidance.
+    metadata:
+      plan_id: E2
+      source: external
+      source_cites:
+        - "https://developer.android.com/about/versions/14/behavior-changes-14#mutable-pending-intents"
+        - "CVE-2020-0188"
+        - "CVE-2022-20223"
+      source_cves: []
+      broadened_from_exemplar: >-
+        Catches all 4 PendingIntent factory variants (getActivity, getBroadcast,
+        getService, getActivities) when FLAG_MUTABLE appears anywhere in the
+        flags expression. False positives expected from cases where setComponent /
+        setPackage was called on the Intent earlier in the method or in a
+        helper — relies on the LLM FP filter to dispatch those.
+      cwe:
+        - "CWE-927"
+    patterns:
+      - pattern-either:
+          - pattern: PendingIntent.getActivity($CTX, $REQ, $INTENT, $FLAGS)
+          - pattern: PendingIntent.getActivity($CTX, $REQ, $INTENT, $FLAGS, $OPTS)
+          - pattern: PendingIntent.getActivities($CTX, $REQ, $INTENTS, $FLAGS)
+          - pattern: PendingIntent.getActivities($CTX, $REQ, $INTENTS, $FLAGS, $OPTS)
+          - pattern: PendingIntent.getBroadcast($CTX, $REQ, $INTENT, $FLAGS)
+          - pattern: PendingIntent.getService($CTX, $REQ, $INTENT, $FLAGS)
+          - pattern: PendingIntent.getForegroundService($CTX, $REQ, $INTENT, $FLAGS)
+          - pattern: PendingIntent.getActivityAsUser($CTX, $REQ, $INTENT, $FLAGS, $OPTS, $USER)
+          - pattern: PendingIntent.getBroadcastAsUser($CTX, $REQ, $INTENT, $FLAGS, $USER)
+      - metavariable-regex:
+          metavariable: $FLAGS
+          regex: '.*FLAG_MUTABLE.*'

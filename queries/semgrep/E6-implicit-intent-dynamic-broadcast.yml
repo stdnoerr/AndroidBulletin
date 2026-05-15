@@ -1,0 +1,42 @@
+rules:
+  - id: implicit-intent-dynamic-broadcast-no-permission
+    languages: [java]
+    severity: WARNING
+    message: >-
+      Dynamic BroadcastReceiver registered without sender-permission, OR
+      sendBroadcast invoked with an Intent that has no explicit component
+      and no permission scope. Either side of this pair lets a malicious
+      app eavesdrop on / inject system broadcasts. R2 external pattern.
+    metadata:
+      plan_id: E6
+      source: external
+      source_cites:
+        - "Oversecured Android-internals research"
+        - "CWE-927: Use of Implicit Intent for Sensitive Communication"
+      source_cves: []
+      broadened_from_exemplar: >-
+        Two structural shapes in one rule. Receiver-side: registerReceiver*
+        invocations whose 'permission' positional arg is null. Sender-side:
+        sendBroadcast invocations with no permission scope (1-arg form).
+        Path filter limits to system_server/services code. False positives
+        expected on test code, on receivers that filter only system actions
+        signed with system permissions, and on sendBroadcast wrappers that
+        fan out to permission-checked variants.
+      cwe:
+        - "CWE-927"
+    patterns:
+      - pattern-either:
+          # Receiver-side: dynamic register with NULL permission
+          - pattern: |
+              $CTX.registerReceiver($RECEIVER, $FILTER, null, $HANDLER)
+          - pattern: |
+              $CTX.registerReceiverAsUser($RECEIVER, $USER, $FILTER, null, $HANDLER)
+          - pattern: |
+              $CTX.registerReceiverForAllUsers($RECEIVER, $FILTER, null, $HANDLER)
+          # Sender-side: 1-arg sendBroadcast (no permission)
+          - pattern: |
+              $CTX.sendBroadcast($INTENT)
+          - pattern: |
+              $CTX.sendBroadcastAsUser($INTENT, $USER)
+          - pattern: |
+              $CTX.sendStickyBroadcast($INTENT)

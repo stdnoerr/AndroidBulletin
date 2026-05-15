@@ -1,0 +1,59 @@
+rules:
+  - id: pm-string-persist-no-length-cap
+    languages: [java]
+    severity: INFO
+    message: >-
+      String parameter persisted (field, map, settings) inside a method that
+      never length-checks the string. Recurring pattern in PackageManager
+      bugs (CVE-2023-21090 added MAX_PERMISSION_NAME_LENGTH=512;
+      CVE-2023-20922 added 500-element cap on MIME types). Run with
+      --include='services/core/java/com/android/server/pm/**' to scope.
+    metadata:
+      plan_id: P3
+      source: corpus
+      source_bucket: "Framework / PackageManager"
+      source_cves:
+        - "CVE-2023-21090"
+        - "CVE-2023-20922"
+        - "CVE-2023-40075"
+      broadened_from_exemplar: >-
+        Original exemplars added literal numeric constants against
+        param.length(). Broadened to: any method with a String parameter
+        that flows to a persistence sink, where no length() comparison
+        appears anywhere in the same method body. Heavy FP rate expected;
+        LLM filter dispatches.
+      cwe:
+        - "CWE-20"
+        - "CWE-1284"
+    patterns:
+      - pattern-inside: |
+          $RET $METHOD(...) { ... }
+      - pattern-either:
+          - pattern: this.$FIELD = $PARAM
+          - pattern: $MAP.put($KEY, $PARAM)
+          - pattern: $COLL.add($PARAM)
+          - pattern: Settings.$NS.putString($CR, $KEY, $PARAM)
+          - pattern: Settings.$NS.putStringForUser($CR, $KEY, $PARAM, $UID)
+      # Negate any method body that does a length-style check on PARAM.
+      # Semgrep Java requires statement-form patterns inside `{ ... }`;
+      # bare boolean expressions don't parse. Wrap each in if/assign.
+      - pattern-not-inside: |
+          $RET $METHOD(...) { ... if ($PARAM.length() < $N) { ... } ... }
+      - pattern-not-inside: |
+          $RET $METHOD(...) { ... if ($PARAM.length() <= $N) { ... } ... }
+      - pattern-not-inside: |
+          $RET $METHOD(...) { ... if ($PARAM.length() > $N) { ... } ... }
+      - pattern-not-inside: |
+          $RET $METHOD(...) { ... if ($PARAM.length() >= $N) { ... } ... }
+      - pattern-not-inside: |
+          $RET $METHOD(...) { ... if ($N > $PARAM.length()) { ... } ... }
+      - pattern-not-inside: |
+          $RET $METHOD(...) { ... if ($N < $PARAM.length()) { ... } ... }
+      - pattern-not-inside: |
+          $RET $METHOD(...) { ... if ($PARAM.isEmpty()) { ... } ... }
+      - pattern-not-inside: |
+          $RET $METHOD(...) { ... if (TextUtils.isEmpty($PARAM)) { ... } ... }
+      - pattern-not-inside: |
+          $RET $METHOD(...) { ... checkArgument($PARAM.length() < $N); ... }
+      - pattern-not-inside: |
+          $RET $METHOD(...) { ... Preconditions.checkArgument($PARAM.length() < $N); ... }

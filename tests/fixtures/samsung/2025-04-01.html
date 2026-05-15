@@ -1,0 +1,1369 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<!--HTTP 1.1-->
+	<meta charset="UTF-8" />
+	<meta http-equiv='X-UA-Compatible' content='IE=edge' />
+	 
+	<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no" />
+<link rel="stylesheet" href="/jquery/css/basic.css" type="text/css"  />
+<link rel="stylesheet" href="/./external/attach/css/attachment.css" />
+<script src="/./jquery/jquery-1.12.2.js" type="text/javascript"></script>
+<script src="/./jquery/jquery-ui/jquery-ui.js" type="text/javascript"></script>
+<script src="/./jquery/validation/sdp.validate.js" type="text/javascript"></script>
+<script src="/./jquery/jquery.simplemodal.js" type="text/javascript"></script>
+<script src="/./js/portalCommon.js" type="text/javascript"></script>
+<script src="/./js/numberFormat.js" type="text/javascript"></script>
+
+<script src="/./js/menu.js" type="text/javascript"></script>
+<script src="/./js/common.js" type="text/javascript"></script>
+<script src="/./js/commonCalendar.js" type="text/javascript"></script>
+
+<script src="/./js/billboard/d3.min.js" charset="utf-8"></script>
+<script src="/./js/billboard/billboard.min.js"></script>
+<link href="/./js/billboard/billboard.min.css" rel="stylesheet">
+
+
+	
+	
+		<link rel="stylesheet" href="/css/style.css?ver=20240517" type="text/css"  />
+	
+
+
+<!-- <link rel="stylesheet" href="/css/error.css" type="text/css"  /> -->
+<!--[if IE]> <script src="/./js/html5.js"></script> <![endif]-->
+<title>Samsung Mobile Security</title>
+<link rel="shortcut icon" href="./images/common/favicon.ico" type="image/x-icon">
+<link rel="icon" href="./images/common/favicon.ico" type="image/x-icon">
+<script type="text/javascript">
+	var contextPath="/.";
+	var language = 'en_US';
+	
+	// 2022-10-27 session time out check
+	if('' != ""){
+		sessionCheck();
+	}
+	var sameSiteVal = ["Lax;", "None; Secure", "stric;"];
+	document.cookie = 'LANGUAGE=; expires=Thu, 01 Jan 1970 00:00:01 GMT; SameSite='+sameSiteVal[0];
+	//document.cookie = 'LANGUAGE=; expires=Thu, 01 Jan 1970 00:00:01 GMT;';
+
+ 	var cookieAccept = 'null';
+ 	
+ 	$(document).ready(function() {
+ 		/* 2023-10-10 버튼 효과 삭제
+ 		$(".menu > li").on("click", function(){
+ 			 $(this).children("a").addClass("on");
+ 		});
+ 		*/
+ 		
+ 		//개인화 메뉴 펼치기
+        $(".personal_menu").click(function(){
+          $(".personal_box").slideToggle("fast");
+          $('.close_search').hide();
+          $('.wrap_search .wrap_input').hide();
+          $('.open_search').css('visibility','visible');
+        });
+
+        //mobile_ 메뉴 펼치기
+        $(".m_btn_menu").click(function(){
+          $(this).hide();
+          $('.m_btn_menu_close').show();
+          $('.wrap_m_menu').slideDown('fast');
+          $('.back_bg').fadeIn('fast');
+        });
+
+        $(".m_btn_menu_close").click(function(){
+          $(this).hide();
+          $('.m_btn_menu').show();
+          $('.wrap_m_menu').slideUp('fast');
+          $('.back_bg').fadeOut('fast');
+        });
+        
+        //상단 검색
+        $('.open_search').click(function(){
+          $(".personal_box").slideUp("fast");
+          $('.wrap_search .wrap_input').show();
+          $(this).css('visibility','hidden');
+          $('.close_search').show();
+          $('.wrap_search .wrap_input').focus();
+        });
+      
+        $('.close_search').click(function(){
+          $(this).hide();
+          $('.wrap_search .wrap_input').hide();
+          $('.open_search').css('visibility','visible');
+        });
+        
+        $("#androidUpdatesMobileKey,#androidUpdatesWebKey").keydown(function (key) {
+        	if(key.keyCode == 13){//키가 13이면 실행 (엔터는 13)
+    		    androidUpdatesSearch(this.id);
+            }
+    	});
+    	
+    	// 20210511 - 메뉴 슬라이드
+    		$(".menu").hover(function(){
+    			$(".submenu").show();
+    			$(".submenu_bar").show();
+    			/*
+    			if ($("#header").hasClass("menu_fix")){
+    			} else {
+    				$(".submenu").show();
+    				$(".submenu_bar").show();
+    			}
+    			*/
+    		}).mouseleave(function(){
+    			$(".submenu").hide();
+    			$(".submenu_bar").hide();
+    		})
+
+    		function eventMenuFix(){
+				var menu = $('.mh');
+				var menu_offset = $('.mh').offset();
+				var submenu = $('.submenu');
+
+				$(window).scroll(function(){
+					var cookieDataV = document.cookie;
+					var menuHeightV = 0;
+
+					if(cookieDataV.indexOf("ncookie=done") < 0) {
+						menuHeightV = $('#top_notice').height(); //공지높이 만큼
+					}
+    						
+					if ($(this).scrollTop() >= menu.height()+menuHeightV && $(window).width() > 1023){
+						menu.addClass('menu_fix');
+					}else {
+						menu.removeClass('menu_fix');
+					}
+				});
+    		};
+
+        if($(window).width() > 1023){
+          $('#header').addClass('mh');           
+          eventMenuFix();
+        }else if($(window).width() < 1023){
+          $('#header').removeClass('mh');
+          eventMenuFix();
+        };
+
+        eventMenuFix();
+
+        //top btn
+        $(".mtop_wrap button.mtop").click(function(){
+		      $("html, body").animate({scrollTop:0}, 400);
+      	});
+
+      	$("button.wtop").click(function(){
+      		$("html, body").animate({scrollTop:0}, 400);
+      	});
+      	
+    	// 쿠키 설정 확인
+    	if( cookieAccept != 'Y' ) {
+    		//$(".fullscreen").removeClass('none');
+    		setTimeout("toggleCookie(true)", 1000);
+    	}
+    	
+    	// 20210504 - Cookies Layer
+    	$(".txt_link_cookies, .btn_footer_cookie").on("click",function(){
+    		$("#cookies_layer").fadeIn();
+    	})
+    	$("a.btn_cookies_close").on("click",function(){
+    		$("#cookies_layer").fadeOut();
+    	})
+    	
+    	// 20210504 - Cookie-banner close
+    	$("a.btn_cookie_banner_close").on("click",function(){
+    		//$(".fullscreen").fadeOut();
+    		toggleCookie(false);
+    	})
+    	
+    });
+ 	
+	function toggleCookie(bool){
+ 		if (bool) {
+ 	 		$(".fullscreen").fadeIn();
+ 			$('.add_comment').addClass('on_cookie_pop');
+ 		} else {
+ 			$('.add_comment').removeClass('on_cookie_pop');
+ 	 		$(".fullscreen").fadeOut();
+ 		}
+ 		//$(".fullscreen").slideUp();
+ 	}
+
+ 	function movePage(pageUrl) {
+ 		var d = new Date();
+ 		var timeZoneHour = d.getTimezoneOffset() / 60;
+
+ 		timeZoneHour = -1 * timeZoneHour; 
+ 		
+ 		$("input[name='timeZoneHour']").val(timeZoneHour);
+ 		document.menuMoveForm.action=pageUrl;
+		document.menuMoveForm.submit();
+ 	}
+ 	
+ 	function androidUpdatesSearch(searchObj) {
+ 		var androidSearchText = $("#"+searchObj).val();
+ 		
+ 		var pattern = /^[a-zA-Z0-9|-]*$/; 
+ 		
+ 		if(androidSearchText=="") {
+ 			alert('Please enter the search word.');
+ 		} else if(pattern.test(androidSearchText)) {
+ 			$("#androidSearchText").val(androidSearchText);
+ 	 		document.androidUpdatesSearchForm.submit();
+ 		} else {
+ 			alert('You can not enter characters other than uppercase and lowercase letters, numbers, "-".');
+ 		}
+ 	}
+ 	
+ 	function goCookieAccept() {
+
+ 		var params = {};
+
+ 		$.ajax({
+ 			type:'POST',
+ 			url:'/./cookieAccept.smsb',
+ 			data:params,
+ 			dataType:'json',
+ 			async:false,
+ 			success:function(ret) {
+ 		        if( ret.success == true ) {
+ 					//$(".fullscreen").fadeOut();
+ 					toggleCookie(false);
+ 					cookieAccept = 'Y';
+ 		        } else {
+ 		        	alert("Please contact administrator!");
+ 		        }
+ 			},
+ 			error : function(request, err, ex) {
+ 				alert("Please contact administrator" + "\n" + "code : " + request.status + "\n" + "message : " + request.responseText + "\n" + "error : " + err + "\n" + "ex : " + ex);
+ 			}
+ 		});
+ 	}
+ 	
+ 	
+ 	function goLogin(){
+ 		
+ 		/*
+ 		if( cookieAccept != 'Y' ) {
+ 			$(".fullscreen").fadeIn();
+ 			alert('If you continue to submit report, please accept cookies form this site.'); 				
+ 			return; 			
+ 		}
+ 		*/
+ 		
+ 		var url = '/sa/anonymous/loginPage.do';
+ 		openPage(url);
+ 	}
+ 	
+ 	function myFunction() {
+		document.getElementById("myDropdown").classList.toggle("show");
+ 	}
+ 	window.onclick = function(event) {
+ 		var matches = event.target.matches ? event.target.matches('.dropbtn') : event.target.msMatchesSelector('.dropbtn');
+ 		if (!matches) {
+ 			var dropdowns = document.getElementsByClassName("dropdown-content");
+ 		    var i;
+ 		    for (i = 0; i < dropdowns.length; i++) {
+ 		    	var openDropdown = dropdowns[i];
+ 		      	if (openDropdown.classList.contains('show')) {
+ 		        	openDropdown.classList.remove('show');
+ 		   		}
+ 		  	}
+		}
+	} 
+ 	
+ 	
+ 	
+ 	
+    </script>
+    
+    <script>
+    
+    
+    
+    
+    
+    
+    
+    </script>
+    </head>
+    <body>
+    
+    <!-- [s] 2025-09-24 팝업 공지 -->
+    <style>
+      /* 10.13 장기 연휴 공지 안내 팝업 close 처리 - 후에 활성화 할때는 하단 한줄만 주석 처리 */
+     	#top_notice {display : none !important;} 
+      
+    	.noti_pop{z-index:1000;position:relative;width:100%;background:#232627}
+    	.noti_pop_inner{position:relative;width:1440px;margin:0 auto}
+    	.noti_pop_inner .noti_pop_wrap{position:relative;padding:0 10px 0 20px}
+    	.noti_pop_inner .noti_pop_wrap .noti_pop_header{position:relative;width:auto;margin:0 auto;min-height:50px;}
+    	.noti_pop_inner .noti_pop_wrap .noti_pop_header:after{display:block;clear:both;content:""}
+    	.noti_pop_inner .noti_pop_wrap .noti_pop_header h2{position:relative;float:left;padding:12px 40px 12px 40px;width:calc(100% - 270px)}
+    	.noti_pop_inner .noti_pop_wrap .noti_pop_header h2:before{position:absolute;left:0;top:50%;margin-top:-9px;width:30px;height:18px;background:url(../images/common/ico_notice.png) no-repeat;content:""}
+    	.noti_pop_inner .noti_pop_wrap .noti_pop_header h2:after{display:block;clear:both;content:""}
+    	.noti_pop_inner .noti_pop_wrap .noti_pop_header h2 p{display:inline-block;text-align:left;padding:0;line-height:26px;font-size:20px;font-weight:600;color:#fff}
+    	.noti_pop_inner .noti_pop_wrap .noti_pop_header h2 em{display:inline-block;margin-left:16px;padding:0 6px;line-height:24px;font-size:16px;color:#fff;font-weight:bold;background:#1146d3}
+    	.noti_pop_inner .noti_pop_wrap .noti_pop_header .noti_pop_header_btn{position:absolute;right:20px;top:10px;text-align:right}
+    	.noti_pop_inner .noti_pop_wrap .noti_pop_header .noti_pop_header_btn a.noti_pop_btn_arr{position:relative;display:inline-block;width:30px;height:30px;line-height:30px;font-size:0;vertical-align:middle;transform:rotate(180deg)}
+    	.noti_pop_inner .noti_pop_wrap .noti_pop_header .noti_pop_header_btn a.noti_pop_btn_arr.rotate{transform:rotate(360deg)}
+    	.noti_pop_inner .noti_pop_wrap .noti_pop_header .noti_pop_header_btn a.noti_pop_btn_arr:before{position:absolute;left:50%;top:50%;transform:translate(-50%, -50%);width:9px;height:12px;background:url(../images/common/ico_open.gif) no-repeat;background-position:0 0;content:""}
+    	a.noti_pop_btn_today{position:relative;display:inline-block;margin-left:30px;padding-right:30px;line-height:30px;font-size:14px;color:#ffffff}
+    	a.noti_pop_btn_today:after{position:absolute;right:0;top:50%;margin-top:-7px;width:15px;height:15px;background:url(../images/common/ico_search_close.png) no-repeat;background-size:contain;content:""}
+    	.noti_pop_inner .noti_pop_wrap .noti_pop_content{padding:20px 20px 30px 0;text-align:center}
+    	.noti_pop_inner .noti_pop_wrap .noti_pop_content .noti_pop_content_top{text-align:left}
+    	.noti_pop_inner .noti_pop_wrap .noti_pop_content .noti_pop_content_top p{line-height:1.4;font-size:18px;color:#ffffff}
+    	.noti_pop_inner .noti_pop_wrap .noti_pop_content .noti_pop_content_top p strong{color:#ff0000}
+    	.noti_pop_inner .noti_pop_wrap .noti_pop_content .noti_pop_content_cont{display:block;max-width:500px;margin:20px auto 0;padding:20px;line-height:24px;font-size:16px;background:#1146d3}
+    	.noti_pop_inner .noti_pop_wrap .noti_pop_content .noti_pop_content_cont h3{margin-bottom:12px;text-align:center;font-size:18px;color:#ffffff}
+    	.noti_pop_inner .noti_pop_wrap .noti_pop_content .noti_pop_content_cont .noti_pop_schedule{text-align:center;line-height:1.4;font-size:16px;color:#ffffff}
+    	.noti_pop_inner .noti_pop_wrap .noti_pop_content .noti_pop_content_schedule{display:none;padding:0 8px;line-height:24px;font-size:16px;color:#fff;font-weight:bold;background:#1146d3}
+    	
+    	.noti_pop_btm{display:none;margin:10px 24px 0 0;}
+    	.noti_pop_btm:after{display:block;clear:both;content:""}
+    	.noti_pop_btm .noti_pop_btm{float:right}
+    	
+    	@media (max-width:1470px){
+    		.noti_pop_inner{width:auto}
+    	}
+    	
+    	@media (max-width:1200px){
+    		.noti_pop_inner{width:auto}
+    		.noti_pop_inner .noti_pop_wrap .noti_pop_header h2 p{display:block}
+    		.noti_pop_inner .noti_pop_wrap .noti_pop_header h2 em{display:inline-block;margin-left:0}
+    	}
+    	
+    	@media (max-width:1023px){
+    		.noti_pop_inner .noti_pop_wrap{position:relative;padding:0 0 0 20px}
+    		.noti_pop_inner .noti_pop_wrap .noti_pop_content{width:auto}
+    		a.noti_pop_btn_today{margin-left:10px}
+    	}
+    	
+    	@media (max-width:768px){
+    		.noti_pop_inner .noti_pop_wrap .noti_pop_header h2{width:auto;line-height:16px}
+    		.noti_pop_inner .noti_pop_wrap .noti_pop_header h2 p.pop_c{width:calc(100% - 70px);height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    		.noti_pop_inner .noti_pop_wrap .noti_pop_header .noti_pop_header_btn{right:16px}
+    		.noti_pop_inner .noti_pop_wrap .noti_pop_header .noti_pop_header_btn a.noti_pop_btn_today{display:none}
+    		.noti_pop_inner .noti_pop_wrap .noti_pop_content{padding:10px 20px 20px 0}    		
+    		.noti_pop_inner .noti_pop_wrap .noti_pop_content .noti_pop_content_cont{width:auto}
+    		.noti_pop_btm{display:block;margin:10px 6px 0 0}
+    		.noti_pop_btm a.noti_pop_btn_today{font-size:12px}
+    		a.noti_pop_btn_today{float:right}
+    		.noti_pop_inner .noti_pop_wrap .noti_pop_header h2 p{line-height:18px;font-size:16px}
+    		.noti_pop_inner .noti_pop_wrap .noti_pop_header h2 em{display:inline-block;margin-top:4px;line-height:18px;font-size:12px}
+    		/* .noti_pop_inner .noti_pop_wrap .noti_pop_header h2 em{display:inline;margin-top:4px;line-height:18px;font-size:12px} 글자 영역까지만 파란색처리 */
+    		.noti_pop_inner .noti_pop_wrap .noti_pop_content .noti_pop_content_schedule{display:none;margin-top:10px;text-align:center;font-size:14px}
+    		.noti_pop_inner .noti_pop_wrap .noti_pop_content .noti_pop_content_top p{font-size:14px}
+    		.noti_pop_inner .noti_pop_wrap .noti_pop_content .noti_pop_content_cont h3{margin-bottom:10px;font-size:14px}
+    		.noti_pop_inner .noti_pop_wrap .noti_pop_content .noti_pop_content_cont .noti_pop_schedule{font-size:12px}
+    	}
+    	
+    	@media (max-width:640px){    		
+    		
+    	}
+    	
+    </style>
+    
+     <div id="top_notice" class="noti_pop" style="display: none;">
+    	<div class="noti_pop_inner">
+    		<div class="noti_pop_wrap">
+    			<div class="noti_pop_header">
+    				<h2><p>Site Maintenance Notice</p></h2>
+    				<div class="noti_pop_header_btn">
+    					<a href="javascript:void(0)" class="noti_pop_btn_arr" onclick="javascript:noti_open()">toggle</a>
+    					<a href="javascript:void(0)" class="noti_pop_btn_today" onclick="javascript:getCookie()">Don't Open Today</a>
+    				</div>
+    			</div>
+    			<div class="noti_pop_content">    				
+    				<div class="noti_pop_content_top">
+    					<p>Please note that site maintenance is planned according to below schedule.<br /><strong>We apologize for the inconvenience and appreciate your patience.</strong></p>
+    				</div>
+    				<div class="noti_pop_content_cont">
+    					<h3>Maintenance Schedule</h3>
+    					<div class="noti_pop_schedule">
+    						From Tuesday April 28, 12:30PM to 1:30PM KST (1 hours)<br />(or from Monday April 27, 8:30PM to 9:30PM PST)
+    					</div>    					   					
+    				</div>
+    				<div class="noti_pop_content_schedule"><em>April 24rd (Friday) - April 27th (Monday)</em></div>
+    				<div class="noti_pop_btm">
+   						<a href="javascript:void(0)" class="noti_pop_btn_today"  onclick="javascript:getCookie()">Don't Open Today</a>
+   					</div> 
+    			</div>
+    		</div>
+    	</div>
+    </div> 
+    
+    <!-- Holiday notice -->
+    
+    <script>    
+    function setCookie(name, value, expirehours){
+    	var today = new Date();
+    	today.setHours(today.getHours() + expirehours);
+    	document.cookie = name + "=" + escape(value) + "; expires=" + today.toGMTString();    	
+    }
+    function getCookie(){
+    	setCookie("ncookie","done",24);
+    	$('.noti_pop').hide();
+    }
+	
+	$(document).ready(function(){
+		cookiedata = document.cookie;
+		if(cookiedata.indexOf("ncookie=done") < 0){
+			$(".noti_pop").css("display", "block");
+		} else {
+			$(".noti_pop").css("display", "none");
+		}
+		
+		if(cookiedata.search('SMN=hide') >= 0) {
+			$('.noti_pop_content').slideToggle(0);
+			$('.noti_pop_btn_arr').addClass('rotate');
+			$('.noti_pop_header h2').addClass('pop_c');
+		}
+	 });
+	 
+    function noti_open(e){
+    	$('.noti_pop_content').slideToggle();
+    	if($('.noti_pop_btn_arr').hasClass('rotate')){
+    		$('.noti_pop_btn_arr').removeClass('rotate');
+    		$('.noti_pop_header h2').removeClass('pop_c');
+    	} else {
+    		$('.noti_pop_btn_arr').addClass('rotate');
+    		$('.noti_pop_header h2').addClass('pop_c');
+    	}
+    	
+    	if (document.cookie.search('SMN=hide') >= 0) {
+    		document.cookie = 'SMN' + "=" + escape("show") + "; expires=" + 0;
+        } else if (document.cookie.search('SMN=show') >= 0 || typeof document.cookie === 'string' || document.cookie == '') {
+    		document.cookie = 'SMN' + "=" + escape("hide") + "; expires=" + 0;
+        }
+    }
+    </script>
+    <!-- [e] 2025-09-24 팝업 공지 -->
+
+	<!-- Cookie 설정 -->
+	<div class="fullscreen visible">
+		<div class="leica-overlay content-container">
+			<div class="cookie-banner">
+				<a href="javascript:goCookieAccept();" class="btn_cookie_banner_close" data-role="accept-all-cookies">close</a>
+				<div class="contentlayercontent">
+					<div class="cookie-banner__body row">
+						<div class="col">					
+							<p class="cookie_banner_tit">Samsung Mobile Security and Cookies</p>
+							<p>Our site uses essential cookies only. You can read our 
+								<a href="/./privacy/global/privacy_notice.html" class="txt_link2" title="Privacy Policy" target="_blank">Privacy Policy</a> 
+								and 
+								<a href="javascript:void(0)" class="txt_link2 txt_link_cookies" title="Cookie Policy">Cookie Policy</a>
+								 for more information.
+							 </p>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	
+	<!-- 210504 - Cookies Layer Popup -->
+      <div id="cookies_layer">
+      	<a href="javascript:void(0);" class="btn_cookies_close">close</a>
+      	<div class="cookies_layer_inner">      		
+      		<h2>Samsung Mobile Security <br>Cookie Policy</h2>
+      		<p class="cookies_dates">Updated on Jan 17, 2022</p>
+      		<div class="cookies_cont">
+      			<p class="cookies_cont_txt">This Cookie Policy describes the different types of cookies that may be used in connection with Samsung Mobile Security website which is owned and controlled by Samsung Electronics Co., Ltd (“Samsung Electronics”). This Cookie Policy also describes how you can manage cookies.<br><br>
+It’s important that you check back often for updates to the Policy as we may change it from time to time to reflect changes to our use of cookies. Please check the date at the top of this page to see when this Policy was last revised. Any changes to this Policy will become effective when we make the revised Policy available on our website.<br><br>
+Samsung Electronics has offices across Europe, so we can ensure that your request or query will be handled by the data protection team based in your region. If you have any questions, the easiest way to contact us is through our Privacy Support Page at <a href="https://www.samsung.com/request-desk" class="txt_link2" target="_blank">https://www.samsung.com/request-desk</a>.
+      			</p>
+      			<p class="cookies_cont_txt c_center">You can also contact us at:</p>
+      			<p class="cookies_cont_txt_box c_center">European Data Protection Officer<br>
+Samsung Electronics (UK) Limited<br>
+Samsung House, 2000 Hillswood Drive, Chertsey, Surrey KT16 0RS
+      			</p>
+      			<h4>Cookies</h4>
+      			<p class="cookies_cont_txt">Cookies are small files that store information on your computer, TV, mobile phone, or other device. They enable the entity that put the cookie on your device to recognize you across different websites, services, devices, and/or browsing sessions.<br><br>
+We use the following types of cookies on this website:<br><br>
+<b>Essential Cookies</b>: enable you to receive the services you request via our website. Without these cookies, services that you have asked for cannot be provided. For example, these enable to identify users and provide proper service for each user. These cookies are automatically enabled and cannot be turned off because they are essential to enable you to browse our website. Without these cookies this Samsung Mobile Security website could not be provided. 
+				</p>
+      			<div class="cookies_cont_tb">
+      				<table>
+      					<thead>
+      						<tr>
+      							<th>Cookie</th>
+      							<th>Domain</th>
+      							<th>Purpose</th>
+      						</tr>
+      					</thead>
+      					<tbody>
+      						<tr>
+      							<td>JSESSIONID</td>
+      							<td>security.samsungmobile.com</td>
+      							<td>to keep login session</td>
+      						</tr>
+      						<tr>
+      							<td>lastActivityTime</td>
+      							<td>security.samsungmobile.com</td>
+      							<td>to save the user's last activity time to automatically logout after 30 minutes of inactivity</td>
+      						</tr>
+      					</tbody>
+      				</table>
+      			</div>
+      			<h4>Managing Cookies and Other Technologies</h4>
+      			<p class="cookies_cont_txt">You can also update your browser settings at any time, if you want to remove or block cookies from your device (consult your browser's "help" menu to learn how to remove or block cookies). Samsung Electronics is not responsible for your browser settings. You can find good and simple instructions on how to manage cookies on the different types of web browsers at <a href="http://www.allaboutcookies.org" class="txt_link2" target="_blank">http://www.allaboutcookies.org</a>.</p>
+      		</div>      		
+      	</div>
+      </div>
+      <!-- //210504 - Cookies Layer Popup -->
+	
+      <!-- skipnav -->
+      <div id="skipnav">
+      	<a href="#gnb">Go straight to the menu</a>
+      	
+			
+			
+				<a href="#home">Go straight to the text</a>
+			
+		
+      </div>
+      <!-- //skipnav -->
+
+      <!-- wrap -->
+      <div id="wrap">
+        <!-- header -->
+        <header id="header_wrap">
+          <div id="header" class="main_header">            
+          	<div class="header_inner">
+
+			
+				
+				
+			    		<div class="wrap_top">
+				
+			
+			
+              <h1 class="logo"><a href="/./main.smsb"><strong>Samsung </strong>Mobile Security</a></h1>
+
+              <!-- web -->
+              <div class="gnb" id="gnb">
+                <!-- menu -->
+                <ul class="menu">
+                  <li><a href="/./workScope.smsb">Security Updates</a>
+                  	<ul class="submenu">
+                  		<li><a href="/./workScope.smsb">Scope</a></li>
+                  		<li><a href="/./securityUpdate.smsb">Firmware Updates</a></li>
+                  		
+                  		<li><a href="/./serviceWeb.smsb">Other Updates</a></li>
+                  	</ul>
+                  </li>
+                  <li><a href="/./securityReporting.smsb">Security Reporting</a>
+                  	<ul class="submenu">
+                  		<li><a href="/./securityReporting.smsb">Reporting</a></li>
+                  		<li><a href="/./securityReportingProcess.smsb">Process</a></li>
+                  		<li><a href="/./securityReportingRiskClassification.smsb">Severity Classification</a></li>
+                  	</ul>
+                  </li>
+                  <li><a href="/./rewardsProgram.smsb">Rewards Program</a>
+                  	<ul class="submenu">
+                  		<li><a href="/./rewardsProgram.smsb">How it works</a></li>
+                  		<li><a href="/./isvp.smsb">ISVP</a></li>
+                  		<li><a href="/./hallOfFameInfo.smsb">Hall of Fame</a></li>
+                  	</ul>
+                  </li>                  
+                  <li><a href="/./securityPost.smsb">Security Post</a>
+                  	<ul class="submenu">
+						<li><a href="/./securityPost.smsb/Advisory">Advisory</a></li>
+                  		<li><a href="/./securityPost.smsb/Notice">Notice</a></li>
+                  		<li><a href="/./securityPost.smsb/Announcement">Announcement</a></li>
+                  		<li><a href="/./securityPost.smsb/FAQ">FAQ</a></li>
+                  	</ul>
+                  </li>
+                </ul>
+                <!-- //menu -->
+              	 <div class="toplink">
+			  	
+            	    <span class="t_btn_login"><a href="javascript:goLogin();" title="Go to login">Login</a></span>
+				
+				<!-- Search -->
+				<div class="wrap_search">
+				  <a href="javascript:;" class="open_search">Search</a>
+				  <a href="javascript:;" class="close_search"  style="display:none">Search Close</a>
+				
+				  <div class="wrap_input" style="display:none">
+				    <input id="androidUpdatesWebKey" name="androidUpdatesWebKey" type="text" placeholder="Enter the search word(ex. CVE, SVE.. )" title="search" style="height:100%;border:0px;">
+				    <a href="javascript:androidUpdatesSearch('androidUpdatesWebKey')" class="btn_search">Search</a>
+				  </div>
+				</div>
+				<!-- //Search -->
+			  	<!-- [D]login 후 개인화 메뉴 -->
+			  	
+			  </div>
+			
+              </div>
+              <!-- //web -->
+            </div>
+
+            <!-- mobile -->
+            <div class="wrap_mobile_menu">
+              <div class="m_toplink">
+                <button type="button" class="m_btn_menu" title="Total Menu">Total Menu</button>
+                <button type="button" class="m_btn_menu_close" title="Close the entire menu">Close the entire menu</button>
+              </div>
+
+              <div class="wrap_m_menu">
+                 <!-- Search -->
+				  <div class="wrap_m_search">
+				    <div class="wrap_input">
+				      <input type="text" id="androidUpdatesMobileKey" name="androidUpdatesMobileKey" placeholder="Enter the search word(ex. CVE, SVE.. )" title="search" style="height:100%;border:0px;">
+				      <a href="javascript:androidUpdatesSearch('androidUpdatesMobileKey')" class="btn_search">Search</a>
+				    </div>
+				  </div>
+				  <!-- //Search -->
+                <ul class="m_main_menu">
+                  <li><a href="/./workScope.smsb">Security Updates</a></li>
+                  <li><a href="/./securityReporting.smsb">Security Reporting</a></li>
+                  <li><a href="/./rewardsProgram.smsb">Rewards Program</a></li>
+                  <li><a href="/./securityPost.smsb">Security Post</a></li>
+                </ul>
+                
+                
+                
+                <ul class="m_personal_menu">
+                
+            	   <li><a href="javascript:goLogin();" title="Go to login">Login</a></li>
+				
+			  	<!-- [D]login 후 개인화 메뉴 -->
+			  	
+                </ul>
+                </div>
+              <div class="back_bg"></div>
+              </div>
+            <!-- //mobile -->
+            </div>
+            <div class="submenu_bar"></div>
+          </div>
+        </header>        
+      <!-- //header -->
+			<!-- 각 개발된 화면 UI 입력되는 Part -->
+			
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<style>
+pre{
+     padding:10px;
+     overflow: auto;
+     white-space: pre-wrap; /* pre tag내에 word wrap */
+ }   
+
+</style>
+<script type="text/javascript">
+document.title = 'Security Updates Firmware Updates | Samsung Mobile Security';
+$(document).ready(function() {
+	$(".menu").find("li:eq(0)").find("a").addClass("on");
+    //아코디언
+	$(".accordion_banner .acc_title").click(function(e) {
+	    e.preventDefault();
+	    $(".wrap_su_month a").removeClass("on");	
+	    var indx = $(this).data().a;
+	    var onMonth = $(this).data().b;
+	    if($(this).next("div").is(":visible")){
+	      $(this).next("div").slideUp("fast");
+	      $(this).children("a").removeClass("on");
+	      $(this).children("a").attr("title","Detail view open");
+	      //$(".wrap_ack").hide();
+	    } else {
+	      $(".acc_sub").slideUp("fast",function() {
+	    	  fnMove(indx);
+			 });
+	      $(".acc_title").children("a").removeClass("on");
+	      $(this).next("div").slideToggle("fast",function() {
+	    	  fnMove(indx);
+			 });
+	      $(this).children("a").addClass("on");
+	      $(".wrap_su_month > ."+onMonth).addClass("on");
+	      $(this).children("a").attr("title","Detail view closed");
+	      //$(".wrap_ack").show();
+	    }
+	    /*
+	    var mon = $(this).attr("id");
+	    var showAck = "."+mon;
+		$(".wrap_ack").find("div").hide();
+		$(showAck).show();
+		*/
+	});
+	
+	 $(".su_year_box .close").click(function(e){
+      $(".su_year_box").slideToggle("fast");
+    });
+	 
+	 //년도 닫기
+    $(".close_year").click(function(e){
+      $(".su_year_box").slideToggle("fast");
+      var year=$(this).text();
+      _search(year);
+      $("#selyearOld").html(year+"<a href='javascript:void(0)' class='open_year'>Open selected window by year</a>");
+      $("#year").val(year);
+      $(".open_year").click(function(e){
+    	  $(".su_year_box").slideToggle("fast");
+    	});
+    	
+    });
+	 
+    //년도 펼치기
+    $(".open_year").click(function(e){
+      $(".su_year_box").slideToggle("fast");
+   
+    });
+	 
+
+	
+	 //년도 펼치기
+    $(".prev").click(function(e){
+        var nowYear = $(".close_year:last").text();
+    	var year=$("#selyear").text();
+    	if(nowYear == year){
+    		return;
+    	}
+        _search(Number(year)-1);
+   
+    });
+    $(".next").click(function(e){
+    	var nowYear = $(".close_year:first").text();
+    	var year=$("#selyear").text();
+    	if(nowYear == year){
+    		return;
+    	}
+    	   _search(Number(year)+1);
+   
+    });
+    
+    /*
+    $(".wrap_su_month .on").click(function(e){
+    	clickMonth($(this).text());
+    	var showAck = "."+$(this).text();
+    	$(".wrap_ack").find("div").hide();
+    	$(showAck).show();
+    	
+    
+    });
+	 */
+    $(".su_disc_btn").click(function(e){
+    	  e.preventDefault();
+    	  $("#su_disc").toggleClass('on');
+    	});
+    
+    $(".wrap_ack").find("div:first").show();
+	$(".wrap_su_month a:last").addClass("on");
+	$(".wrap_su_month a").blur();
+
+	$(".acc_title a:first").addClass("on");
+	$(".acc_title a:first").attr("title","Detail view closed");
+	$(".acc_sub:first").css("display", "block");
+    	    
+    
+	//$('.ent').text($('.ent').html().replace(/<br\s?\/?>/g,"\n")); 
+//	var dbTxt = $('.ent').html();
+//	dbTxt = dbTxt.replace(/<br>/g, '\n');
+//	$('.ent').text()=dbTxt;
+    
+    var monthArray = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+	var pMonth = getParam('month');
+	
+	if(pMonth) {
+		var $month = $('.wrap_su_month').find('.' + monthArray[pMonth - 1]).not('.on');
+		
+		if($month.length) {
+			$month.trigger('click');
+		}
+	}
+	
+});
+
+// url 에서 parameter 추출
+function getParam(sname) {
+    var params = location.search.substr(location.search.indexOf("?") + 1);
+    var sval = "";
+    
+    params = params.split("&");
+
+    for (var i = 0; i < params.length; i++) {
+        temp = params[i].split("=");
+        if ([temp[0]] == sname) { sval = temp[1]; }
+    }
+
+    return sval;
+}
+
+function _search(year) {
+	var url = openPageUrl('/securityUpdate.smsb');
+	$("#year").val(year);
+	document.searchForm.action=url;
+   	document.searchForm.submit();	
+   	$("#year").val(year);
+}
+
+function clickMonth(total,cnt,mon) {
+	
+	var id = "#"+mon;
+	$(".wrap_su_month a").removeClass("on");
+	if($(id).next("div").is(":visible")){
+      $(id).next("div").slideUp("fast");
+      $(id).children("a").removeClass("on");
+      $(id).attr("tabindex", -1).focus();
+      $(id).children("a").attr("title","Detail view open");
+      $(".wrap_ack").hide();
+    } else {
+      $(".acc_sub").slideUp("fast",function() {
+			var indx = total - cnt;
+			fnMove(indx)
+		    $(id).children("a").addClass("on");
+		    $(".wrap_su_month > ."+mon).addClass("on");
+		  
+
+		 });
+      $(".acc_title").children("a").removeClass("on");
+      $(id).next("div").slideToggle("slow",function() {
+			var indx = total - cnt;
+		    fnMove(indx);
+		    $(id).children("a").addClass("on");
+		    $(".wrap_su_month > ."+mon).addClass("on");
+		   
+		 });
+      $(id).children("a").attr("title","Detail view close");
+      $(".wrap_ack").show();
+    }
+
+
+}
+
+
+function moveCont(total,cnt,mon){
+	clickMonth(total,cnt,mon);
+	var showAck = "."+mon;
+	$(".wrap_ack").find("div").hide();
+	$(showAck).show();
+}
+
+function fnMove(seq){
+	var windowWidth = $( window ).width();
+	var pos = 62;
+	if(windowWidth <1010){
+		pos = 0;
+	}
+    var offset = $("#" + seq).offset();
+    $('html, body').animate({scrollTop : offset.top-pos}, 0);
+}
+
+
+
+
+</script>  
+<form id="securityupdate" name="searchForm" action="/securityUpdate.smsb?year=2025&amp;month=04" method="post">
+<input id="year" name="year" type="hidden" value="2025"/>
+	 <!-- container -->
+      <div id="container">
+        <div class="sub_visual_rn">
+        	<span class="svrn1"></span>
+	        <div class="breadcrumb_rn">
+	          <div>
+	            <a href="/main.smsb" class="ico_home" title="Go to Home" id="home">Home</a><span class="ico_arw">&gt;</span><a href="/workScope.smsb">Security Updates</a><span class="ico_arw">&gt;</span><em>Firmware Updates</em>
+	          </div>
+	        </div>
+	    </div>
+
+        <div class="page_tit">
+          <h2 class="page_tit_wht">Security Updates</h2>
+        </div>
+
+        <div class="wrap_sub_menu">
+          <ul class="sub_menu">
+            <li><a href="/workScope.smsb"><span>Scope</span></a></li>
+            <li class="on"><span>Firmware Updates</span></li>
+            
+            <li><a href="/serviceWeb.smsb"><span>Other Updates</span></a></li>
+          </ul>
+        </div>
+
+        <!-- contents -->
+        <div id="contents">
+          <div class="list_su_calendar">
+            <!-- top_calendar -->
+            <div class="su_calendar">
+			  <div class="su_year">
+		              <div class="su_move">
+		                <a href="javascript:;" class="prev">Move to the previous year</a>
+		                <a href="javascript:;" class="next">Move to the next year</a>
+		              </div>
+						
+					  <div id="selyear" style="display:none">2025</div>
+		              <p id="selyearOld">2025<a href="javascript:void(0)" class="open_year">Open selected window by year</a></p>
+		
+		              <div class="su_year_box">
+		                <ul>
+		                 
+		                	  <li class="close_year"><a href="javascript:;">2026</a></li>
+		                
+		                	  <li class="close_year"><a href="javascript:;">2025</a></li>
+		                
+		                	  <li class="close_year"><a href="javascript:;">2024</a></li>
+		                
+		                	  <li class="close_year"><a href="javascript:;">2023</a></li>
+		                
+		                	  <li class="close_year"><a href="javascript:;">2022</a></li>
+		                
+		                	  <li class="close_year"><a href="javascript:;">2021</a></li>
+		                
+		                	  <li class="close_year"><a href="javascript:;">2020</a></li>
+		                
+		                	  <li class="close_year"><a href="javascript:;">2019</a></li>
+		                
+		                	  <li class="close_year"><a href="javascript:;">2018</a></li>
+		                
+		                	  <li class="close_year"><a href="javascript:;">2017</a></li>
+		                
+		                	  <li class="close_year"><a href="javascript:;">2016</a></li>
+		                
+		                	  <li class="close_year"><a href="javascript:;">2015</a></li>
+		                
+		                </ul>
+		                <a href="javascript:;" class="close">Close selected window by year</a>
+		              </div>
+
+
+		          <div class="wrap_su_month">
+			          
+			           	 <a class="January" href="javascript:void(0)" onclick="moveCont('12','1','January')">January</a>
+			          
+			           	 <a class="February" href="javascript:void(0)" onclick="moveCont('12','2','February')">February</a>
+			          
+			           	 <a class="March" href="javascript:void(0)" onclick="moveCont('12','3','March')">March</a>
+			          
+			           	 <a class="April" href="javascript:void(0)" onclick="moveCont('12','4','April')">April</a>
+			          
+			           	 <a class="May" href="javascript:void(0)" onclick="moveCont('12','5','May')">May</a>
+			          
+			           	 <a class="June" href="javascript:void(0)" onclick="moveCont('12','6','June')">June</a>
+			          
+			           	 <a class="July" href="javascript:void(0)" onclick="moveCont('12','7','July')">July</a>
+			          
+			           	 <a class="August" href="javascript:void(0)" onclick="moveCont('12','8','August')">August</a>
+			          
+			           	 <a class="September" href="javascript:void(0)" onclick="moveCont('12','9','September')">September</a>
+			          
+			           	 <a class="October" href="javascript:void(0)" onclick="moveCont('12','10','October')">October</a>
+			          
+			           	 <a class="November" href="javascript:void(0)" onclick="moveCont('12','11','November')">November</a>
+			          
+			           	 <a class="December" href="javascript:void(0)" onclick="moveCont('12','12','December')">December</a>
+			          
+		          </div>
+	          </div>
+                
+              <!-- //calendar -->
+
+              <!-- disclaimer -->
+              <div class="su_disc">
+                <p><a href="#su_disc" class="su_disc_btn"><u><b>Disclaimer</b></u></a></p>
+                <ul id="su_disc">
+                 <li>Please note that in some cases regular OS upgrades may cause delays to planned security updates. However, users can be rest assured the OS upgrades will include up-to-date security patches when delivered.</li> <li>While we are doing our best to deliver the security patches as soon as possible to all applicable models, delivery time of security patches may vary depending on the regions and models.</li>
+                 <li>Some patches to be received from chipset vendors (also known as Device Specific patches) may not be included in the security update package of the month. They will be included in upcoming security update packages as soon as the patches are ready to deliver.</li>
+             </ul>
+              </div>
+              <!-- //disclaimer -->
+            </div>
+            <!-- //top_calendar -->
+
+            <!-- Acknowledgements -->
+            <div class="wrap_ack" >
+              <p><b>Acknowledgements</b></p>
+                
+                <div class="December" style="display:none;">
+              	  <pre  style='font-family: "SamsungOne", Arial, sans-serif;'>Dawuge: SVE-2024-1840
+Dawuge of Shuffle Team: SVE-2024-2413
+xdek42: SVE-2025-1052
+k4lizen: SVE-2025-1701
+DARKNAVY(@DarkNavyOrg): SVE-2025-2089
+Brendon Tiszka of Google Project Zero: SVE-2025-2108
+Brendon Tiszka and Mateusz Jurczyk of Google Project Zero: SVE-2025-2117, SVE-2025-2163</pre>
+                </div>
+              	
+                <div class="November" style="display:none;">
+              	  <pre  style='font-family: "SamsungOne", Arial, sans-serif;'>Dawuge: SVE-2024-1836
+Florian Draschbacher: SVE-2025-0602
+Brendon Tiszka of Google Project Zero: SVE-2025-1898, SVE-2025-1957</pre>
+                </div>
+              	
+                <div class="October" style="display:none;">
+              	  <pre  style='font-family: "SamsungOne", Arial, sans-serif;'>Dawuge: SVE-2024-1838
+localh0ster: SVE-2025-0021
+Elias Schröder: SVE-2025-0465
+Sithi (@0xsithi // sithi.me): SVE-2025-0903
+Dawuge of Shuffle Team: SVE-2025-1527, SVE-2025-1528, SVE-2025-1529, SVE-2025-1540
+011100101001: SVE-2025-1620
+Brendon Tiszka, Benoît Sevens, and Clement Lecigne of Google Project Zero and Google Threat Analysis Group: SVE-2025-1845</pre>
+                </div>
+              	
+                <div class="September" style="display:none;">
+              	  <pre  style='font-family: "SamsungOne", Arial, sans-serif;'>localh0ster: SVE-2025-0012
+balance: SVE-2025-0633, SVE-2025-0980, SVE-2025-1016, SVE-2025-1203
+hsia.angsh: SVE-2025-0693, SVE-2025-0697
+Rajesh Porkodi: SVE-2025-0954
+Meta and WhatsApp Security Teams: SVE-2025-1702</pre>
+                </div>
+              	
+                <div class="August" style="display:none;">
+              	  <pre  style='font-family: "SamsungOne", Arial, sans-serif;'>hsia.angsh: SVE-2024-2263
+Dawuge of Shuffle Team: SVE-2025-0094
+localh0ster: SVE-2025-0279, SVE-2025-0416, SVE-2025-0458, SVE-2025-0483, SVE-2025-0568
+Bob Lam: SVE-2025-0698</pre>
+                </div>
+              	
+                <div class="July" style="display:none;">
+              	  <pre  style='font-family: "SamsungOne", Arial, sans-serif;'>Dawuge: SVE-2024-2304
+localh0ster: SVE-2024-2335, SVE-2025-0047, SVE-2025-0123, SVE-2025-0348, SVE-2025-0664
+hsia.angsh: SVE-2025-0675, SVE-2025-0676</pre>
+                </div>
+              	
+                <div class="June" style="display:none;">
+              	  <pre  style='font-family: "SamsungOne", Arial, sans-serif;'>Qiu Mingran, Wang Renxiang: SVE-2024-1538
+hsia.angsh: SVE-2024-2235
+localh0ster: SVE-2024-2371, SVE-2024-2482, SVE-2025-0534
+xdek42: SVE-2024-2466
+DARKNAVY(@DarkNavyOrg): SVE-2025-0024, SVE-2025-0133, SVE-2025-0134</pre>
+                </div>
+              	
+                <div class="May" style="display:none;">
+              	  <pre  style='font-family: "SamsungOne", Arial, sans-serif;'>DARKNAVY: SVE-2024-1830
+xdek42: SVE-2024-2247, SVE-2025-0218
+011100101001: SVE-2024-2299, SVE-2025-0084
+wrlu: SVE-2024-2369
+localh0ster: SVE-2024-2421, SVE-2025-0096
+开元米粉实力代购: SVE-2025-0007
+balance: SVE-2025-0209
+Natalie Silvanovich: SVE-2025-0248, SVE-2025-0254
+Yuhui Cheng, Beijing University of Posts and Telecommunications: SVE-2025-0250</pre>
+                </div>
+              	
+                <div class="April" style="display:none;">
+              	  <pre  style='font-family: "SamsungOne", Arial, sans-serif;'>Dawuge: SVE-2025-0383, SVE-2024-1685
+Sam of Honor Cyber Security Lab: SVE-2024-1695, SVE-2024-1920, SVE-2025-0276
+Vincenzo Bonforte - @Bonfee1: SVE-2024-1795
+WatchOut: SVE-2024-2341
+localh0ster: SVE-2024-2368, SVE-2025-0037, SVE-2025-0255
+Yuhui Cheng: SVE-2024-2403
+Stealth Assassin: SVE-2024-2445
+HBh25Y of shuffle team: SVE-2024-2455, SVE-2024-2456
+Natalie Silvanovich: SVE-2025-0030</pre>
+                </div>
+              	
+                <div class="March" style="display:none;">
+              	  <pre  style='font-family: "SamsungOne", Arial, sans-serif;'>Sam of Honor Cyber Security Lab: SVE-2024-2099
+Frieder Steinmetz, Dennis Heinze: SVE-2024-2271
+011100101001: SVE-2024-2297
+localh0ster: SVE-2024-2340, SVE-2024-2448
+WatchOut: SVE-2024-2359</pre>
+                </div>
+              	
+                <div class="February" style="display:none;">
+              	  <pre  style='font-family: "SamsungOne", Arial, sans-serif;'>Dawuge of Shuffle Team: SVE-2024-2120, SVE-2024-2122
+localh0ster: SVE-2024-2229
+hsia.angsh: SVE-2024-2264</pre>
+                </div>
+              	
+                <div class="January" style="display:none;">
+              	  <pre  style='font-family: "SamsungOne", Arial, sans-serif;'>ycmint working at ADLab of VenusTech: SVE-2024-1217
+Sam of Honor Cyber Security Lab: SVE-2024-1527
+tdx: SVE-2024-1828, SVE-2024-1834
+hsia.angsh: SVE-2024-1875
+Andrea Toska: SVE-2024-2171</pre>
+                </div>
+              	
+            </div>
+            <!-- //Acknowledgements -->
+
+            <!-- accordion list -->
+            <div class="accordion_banner" id="-1" >
+            
+            	<div id='0'></div>
+            	<div class="wrap_acc">
+            	<div class="acc_title" id="December"  data-a="0" data-b="December"><a href="javascript:;" title="Detail view open">SMR-DEC-2025</a></div>
+		                <div class="acc_sub">
+		                	<font size="3">Samsung Mobile is releasing a maintenance release for major flagship models as part of monthly Security Maintenance Release (SMR) process. This SMR package includes patches from Google and Samsung.<br /><br /><br /><font size="4">Google Patches for the following CVEs from Android Security Bulletin are applied in this Security Maintenance Release - December 2025 Package.</font><br /><br /><strong><font size="4">Critical</font></strong><br />CVE-2025-48631, CVE-2025-48623, CVE-2025-48638, CVE-2025-48624, CVE-2025-48637, CVE-2025-47319<br /><br /><strong><font size="4">High</font></strong><br />CVE-2025-32319, CVE-2025-48564, CVE-2025-48565, CVE-2025-48568, CVE-2025-48574, CVE-2025-48577, CVE-2025-48601, CVE-2025-48602, CVE-2025-48605, CVE-2025-48615, CVE-2025-48617, CVE-2025-48618, CVE-2025-48619, CVE-2025-48620, CVE-2025-48621, CVE-2025-48627, CVE-2025-48629, CVE-2025-48632, CVE-2025-48639, CVE-2025-48616, CVE-2025-48628, CVE-2025-48633, CVE-2025-48614, CVE-2025-48566, CVE-2025-48626, CVE-2025-48622, CVE-2025-6573, CVE-2025-25177, CVE-2025-46711, CVE-2025-58410, CVE-2025-48610, CVE-2025-38349, CVE-2025-38236, CVE-2024-35970, CVE-2025-38500, CVE-2025-6349, CVE-2025-8045, CVE-2025-47323, CVE-2025-47382, CVE-2025-20790, CVE-2025-20759, CVE-2025-20758, CVE-2025-20757, CVE-2025-20750, CVE-2025-20753, CVE-2025-20754, CVE-2025-20791, CVE-2025-20756, CVE-2025-20752, CVE-2025-20751, CVE-2025-20792<br /><br /><strong><font size="4">Moderate</font></strong><br />None<br /><br /><strong><font size="4">Already included in previous updates</font></strong><br />CVE-2024-31328, CVE-2025-20755<br /><br /><strong><font size="4">Not applicable to Samsung devices</font></strong><br />CVE-2025-31717, CVE-2025-31718, CVE-2025-47372, CVE-2025-3012, CVE-2025-11131, CVE-2025-11133, CVE-2025-11132, CVE-2025-61617, CVE-2025-61608, CVE-2025-61610, CVE-2025-61619, CVE-2025-61607, CVE-2025-61618, CVE-2025-61609<br /><br /><br /><i>※ Please see Android Security Bulletin for detailed information on Google patches.</i><br /><br /><br />Along with Google patches, Samsung Mobile provides 11 Samsung Vulnerabilities and Exposures (SVE) items described below, in order to improve our customer’s confidence on security of Samsung Mobile devices. Samsung security index (SSI), found in “Security software version”, SMR Dec-2025 Release 1 includes all patches from Samsung and Google. Some of the SVE items may not be included in this package, in case these items were already included in a previous maintenance release.<br /><br /><br /><strong><font size="4">SVE-2024-1840(CVE-2025-21072): Out-of-bounds write in decoding metadata in fingerprint trustlet</font></strong><br /><br />Severity: High<br />Affected versions: Android 13, 14, 15, 16<br />Reported on: September 20, 2024<br />Disclosure status: Privately disclosed<br />Out-of-bounds write in decoding metadata in fingerprint trustlet prior to SMR Dec-2025 Release 1 allows local privileged attackers to write out-of-bounds memory.<br />The patch adds proper validation logic.<br /><br /><br /><strong><font size="4">SVE-2024-2413(CVE-2025-58476): Out-of-bounds read vulnerability in bootloader</font></strong><br /><br />Severity: Moderate<br />Affected versions: Selected Android 13, 14, 15, 16<br />Reported on: December 22, 2024<br />Disclosure status: Privately disclosed<br />Out-of-bounds read vulnerability in bootloader prior to SMR Dec-2025 Release 1 allows physical attackers to access out-of-bounds memory.<br />The patch adds proper validation logic.<br /><br /><br /><strong><font size="4">SVE-2025-1052(CVE-2025-21080): Improper export of android application components in Dynamic Lockscreen</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 15, 16<br />Reported on: June 13, 2025<br />Disclosure status: Privately disclosed<br />Improper export of android application components in Dynamic Lockscreen prior to SMR Dec-2025 Release 1 allows local attackers to access files with Dynamic Lockscreen&#39;s privilege.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2025-1701(CVE-2025-58475): Improper input validation in libsec-ril.so</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15, 16<br />Reported on: August 13, 2025<br />Disclosure status: Privately disclosed<br />Improper input validation in libsec-ril.so prior to SMR Dec-2025 Release 1 allows local privileged attackers to write out-of-bounds memory.<br />The patch adds proper input validation.<br /><br /><br /><strong><font size="4">SVE-2025-2089(CVE-2025-58477): Out-of-bounds write in libimagecodec.quram.so</font></strong><br /><br />Severity: High<br />Affected versions: Android 13, 14, 15, 16<br />Reported on: September 26, 2025<br />Disclosure status: Privately disclosed<br />Out-of-bounds write in parsing IFD tag in libimagecodec.quram.so prior to SMR Dec-2025 Release 1 allows remote attackers to access out-of-bounds memory.<br />The patch adds proper input validation.<br /><br /><br /><strong><font size="4">SVE-2025-2108(CVE-2025-58478): Out-of-bounds write in libimagecodec.quram.so</font></strong><br /><br />Severity: High<br />Affected versions: Android 13, 14, 15, 16<br />Reported on: September 29, 2025<br />Disclosure status: Privately disclosed<br />Out-of-bounds write in libimagecodec.quram.so prior to SMR Dec-2025 Release 1 allows remote attackers to access out-of-bounds memory.<br />The patch fixes incorrect implementation.<br /><br /><br /><strong><font size="4">SVE-2025-2117(CVE-2025-58479): Out-of-bounds read in libimagecodec.quram.so</font></strong><br /><br />Severity: High<br />Affected versions: Android 13, 14, 15, 16<br />Reported on: October 1, 2025<br />Disclosure status: Privately disclosed<br />Out-of-bounds read in libimagecodec.quram.so prior to SMR Dec-2025 Release 1 allows remote attackers to access out-of-bounds memory.<br />The patch adds proper boundary check.<br /><br /><br /><strong><font size="4">SVE-2025-2163(CVE-2025-58480): Heap-based buffer overflow in libimagecodec.quram.so</font></strong><br /><br />Severity: High<br />Affected versions: Android 13, 14, 15, 16<br />Reported on: October 11, 2025<br />Disclosure status: Privately disclosed<br />Heap-based buffer overflow in libimagecodec.quram.so prior to SMR Dec-2025 Release 1 allows remote attackers to access out-of-bounds memory.<br />The patch fixes incorrect implementation.<br /><br /><br /><em>Some SVE items included in the Samsung Android Security Update cannot be disclosed at this time.</em></font>
+		                	<br /><br /><br />
+		                	<strong><font size="4">Acknowledgements</font></strong><br />
+		                	<pre  style='font-family: "SamsungOne", Arial, sans-serif;margin-left:-10px'><font size="3">Dawuge: SVE-2024-1840
+Dawuge of Shuffle Team: SVE-2024-2413
+xdek42: SVE-2025-1052
+k4lizen: SVE-2025-1701
+DARKNAVY(@DarkNavyOrg): SVE-2025-2089
+Brendon Tiszka of Google Project Zero: SVE-2025-2108
+Brendon Tiszka and Mateusz Jurczyk of Google Project Zero: SVE-2025-2117, SVE-2025-2163</font></pre>
+		                	
+		        	 </div>
+		        </div>
+			
+            	<div id='1'></div>
+            	<div class="wrap_acc">
+            	<div class="acc_title" id="November"  data-a="1" data-b="November"><a href="javascript:;" title="Detail view open">SMR-NOV-2025</a></div>
+		                <div class="acc_sub">
+		                	<font size="3">Samsung Mobile is releasing a maintenance release for major flagship models as part of monthly Security Maintenance Release (SMR) process. This SMR package includes patches from Google and Samsung.<br /><br /><br /><font size="4">Google Patches for the following CVEs from Android Security Bulletin are applied in this Security Maintenance Release - November 2025 Package.</font><br /><br /><strong><font size="4">Critical</font></strong><br />CVE-2025-48593, CVE-2025-54957<br /><br /><strong><font size="4">High</font></strong><br />CVE-2025-48581, CVE-2025-48525, CVE-2025-48583, CVE-2025-48588, CVE-2025-48589, CVE-2025-48594, CVE-2025-48596, CVE-2025-48597, CVE-2025-48592, CVE-2025-48590, CVE-2025-48603, CVE-2023-40130, CVE-2025-22432, CVE-2025-48575, CVE-2025-48595, CVE-2025-48598, CVE-2025-48599, CVE-2025-48600, CVE-2025-48604, CVE-2025-27074, CVE-2025-47370, CVE-2025-20730<br /><br /><strong><font size="4">Moderate</font></strong><br />None<br /><br /><strong><font size="4">Already included in previous updates</font></strong><br />None<br /><br /><strong><font size="4">Not applicable to Samsung devices</font></strong><br />CVE-2025-48576, CVE-2025-27070<br /><br /><br /><i>※ Please see Android Security Bulletin for detailed information on Google patches.</i><br /><br /><br /><font size="4">Samsung Semiconductor patch is also included in this Security Maintenance Release for the following CVEs:</font><br /><br /><strong><font size="4">High</font></strong><br />CVE-2025-54327, CVE-2025-52910, CVE-2025-54335, CVE-2024-56426, CVE-2025-27374<br /><br /><i>※ Please see Samsung Semiconductor <a href="https://semiconductor.samsung.com/support/quality-support/product-security-updates" style="color:blue" rel="nofollow">Product Security Update</a> for detailed information on Samsung Semiconductor patches.</i><br /><br /><br />Along with Google patches and Samsung Semiconductor patches, Samsung Mobile provides 9 Samsung Vulnerabilities and Exposures (SVE) items described below, in order to improve our customer’s confidence on security of Samsung Mobile devices. Samsung security index (SSI), found in “Security software version”, SMR Nov-2025 Release 1 includes all patches from Samsung and Google. Some of the SVE items may not be included in this package, in case these items were already included in a previous maintenance release.<br /><br /><br /><strong><font size="4">SVE-2024-1836(CVE-2025-21071): Out-of-bounds write in handling opcode in fingerprint trustlet</font></strong><br /><br />Severity: High<br />Affected versions: Android 13, 14, 15, 16<br />Reported on: September 19, 2024<br />Disclosure status: Privately disclosed<br />Out-of-bounds write in handling opcode in fingerprint trustlet prior to SMR Nov-2025 Release 1 allows local privileged attackers to write out-of-bounds memory.<br />The patch adds proper validation logic.<br /><br /><br /><strong><font size="4">SVE-2025-0602(CVE-2025-21073): Insecure default configuration in USB connection mode</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15, 16<br />Reported on: April 16, 2025<br />Disclosure status: Privately disclosed<br />Insecure default configuration in USB connection mode prior to SMR Nov-2025 Release 1 allows privileged physical attackers to access user data. User interaction is required for triggering this vulnerability.<br />The patch changes default USB connection mode.<br /><br /><br /><strong><font size="4">SVE-2025-1898(CVE-2025-21074): Out-of-bounds read in libimagecodec.quram.so</font></strong><br /><br />Severity: High<br />Affected versions: Android 13, 14, 15, 16<br />Reported on: September 9, 2025<br />Disclosure status: Privately disclosed<br />Out-of-bounds read in libimagecodec.quram.so prior to SMR Nov-2025 Release 1 allows remote attackers to access out-of-bounds memory.<br />The patch adds proper input validation.<br /><br /><br /><strong><font size="4">SVE-2025-1957(CVE-2025-21075): Out-of-bounds write in libimagecodec.quram.so</font></strong><br /><br />Severity: High<br />Affected versions: Android 13, 14, 15, 16<br />Reported on: September 15, 2025<br />Disclosure status: Privately disclosed<br />Out-of-bounds write in libimagecodec.quram.so prior to SMR Nov-2025 Release 1 allows remote attackers to access out-of-bounds memory.<br />The patch adds proper input validation.<br /><br /><br /><em>Some SVE items included in the Samsung Android Security Update cannot be disclosed at this time.</em></font>
+		                	<br /><br /><br />
+		                	<strong><font size="4">Acknowledgements</font></strong><br />
+		                	<pre  style='font-family: "SamsungOne", Arial, sans-serif;margin-left:-10px'><font size="3">Dawuge: SVE-2024-1836
+Florian Draschbacher: SVE-2025-0602
+Brendon Tiszka of Google Project Zero: SVE-2025-1898, SVE-2025-1957</font></pre>
+		                	
+		        	 </div>
+		        </div>
+			
+            	<div id='2'></div>
+            	<div class="wrap_acc">
+            	<div class="acc_title" id="October"  data-a="2" data-b="October"><a href="javascript:;" title="Detail view open">SMR-OCT-2025</a></div>
+		                <div class="acc_sub">
+		                	<font size="3">Samsung Mobile is releasing a maintenance release for major flagship models as part of monthly Security Maintenance Release (SMR) process. This SMR package includes patches from Google and Samsung.<br /><br /><br /><font size="4">Google Patches for the following CVEs from Android Security Bulletin are applied in this Security Maintenance Release - October 2025 Package.</font><br /><br /><strong><font size="4">Critical</font></strong><br />None<br /><br /><strong><font size="4">High</font></strong><br />CVE-2025-22420, CVE-2025-32328, CVE-2025-32329, CVE-2025-48572, CVE-2025-48573, CVE-2025-48580, CVE-2025-48591, CVE-2025-48584, CVE-2025-48536, CVE-2025-48555, CVE-2025-48607, CVE-2025-47354, CVE-2025-47351<br /><br /><strong><font size="4">Moderate</font></strong><br />None<br /><br /><strong><font size="4">Already included in previous updates</font></strong><br />None<br /><br /><strong><font size="4">Not applicable to Samsung devices</font></strong><br />CVE-2025-48586, CVE-2025-27053, CVE-2025-27054, CVE-2025-20726, CVE-2025-20725, CVE-2025-20727<br /><br /><br /><i>※ Please see Android Security Bulletin for detailed information on Google patches.</i><br /><br /><br />Along with Google patches, Samsung Mobile provides 20 Samsung Vulnerabilities and Exposures (SVE) items described below, in order to improve our customer’s confidence on security of Samsung Mobile devices. Samsung security index (SSI), found in “Security software version”, SMR Oct-2025 Release 1 includes all patches from Samsung and Google. Some of the SVE items may not be included in this package, in case these items were already included in a previous maintenance release.<br /><br /><br /><strong><font size="4">SVE-2024-1838(CVE-2025-21044): Out-of-bounds write in fingerprint trustlet</font></strong><br /><br />Severity: High<br />Affected versions: Android 13, 14, 15, 16<br />Reported on: September 20, 2024<br />Disclosure status: Privately disclosed<br />Out-of-bounds write in fingerprint trustlet prior to SMR Oct-2025 Release 1 allows local privileged attackers to write out-of-bounds memory.<br />The patch adds proper validation logic.<br /><br /><br /><strong><font size="4">SVE-2025-0021(CVE-2025-21045): Insecure storage of sensitive information in Galaxy Watch</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android Watch 14<br />Reported on: January 6, 2025<br />Disclosure status: Privately disclosed<br />Insecure storage of sensitive information in Galaxy Watch prior to SMR Oct-2025 Release 1 allows local attackers to access sensitive information.<br />The patch was modified to securely save sensitive information.<br /><br /><br /><strong><font size="4">SVE-2025-0465(CVE-2025-21046): Improper access control in WindowManager in Samsung DeX</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15<br />Reported on: March 20, 2025<br />Disclosure status: Privately disclosed<br />Improper access control in WindowManager in Samsung DeX prior to SMR Oct-2025 Release 1 allows physical attackers to temporarily access to recent app list.<br />The patch adds proper status check.<br /><br /><br /><strong><font size="4">SVE-2025-0903(CVE-2025-21050): Improper input validation in Contacts</font></strong><br /><br />Severity: High<br />Affected versions: Android 13, 14, 15<br />Reported on: May 22, 2025<br />Disclosure status: Privately disclosed<br />Improper input validation in Contacts prior to SMR Oct-2025 Release 1 allows local attackers to access data across multiple user profiles.<br />The patch adds proper input validation.<br /><br /><br /><strong><font size="4">SVE-2025-1503(CVE-2025-21047): Improper access control in KnoxGuard</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 14, 15, 16<br />Reported on: July 25, 2025<br />Disclosure status: Privately disclosed<br />Improper access control in KnoxGuard prior to SMR Oct-2025 Release 1 allows physical attackers to use the privileged APIs.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2025-1526(CVE-2025-21048): Relative path traversal in Knox Enterprise</font></strong><br /><br />Severity: High<br />Affected versions: Android 13, 14, 15, 16<br />Reported on: July 28, 2025<br />Disclosure status: Privately disclosed<br />Relative path traversal in Knox Enterprise prior to SMR Oct-2025 Release 1 allows local attackers to execute arbitrary code.<br />The patch adds proper validation logic.<br /><br /><br /><strong><font size="4">SVE-2025-1527(CVE-2025-21051): Out-of-bounds write in libpadm.so</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15, 16<br />Reported on: July 28, 2025<br />Disclosure status: Privately disclosed<br />Out-of-bounds write in the pre-processing of JPEG decoding in libpadm.so prior to SMR Oct-2025 Release 1 allows local attackers to write out-of-bounds memory.<br />The patch adds proper boundary check.<br /><br /><br /><strong><font size="4">SVE-2025-1528(CVE-2025-21052): Out-of-bounds write in libpadm.so</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15, 16<br />Reported on: July 28, 2025<br />Disclosure status: Privately disclosed<br />Out-of-bounds write under specific condition in the pre-processing of JPEG decoding in libpadm.so prior to SMR Oct-2025 Release 1 allows local attackers to cause memory corruption.<br />The patch adds proper boundary check.<br /><br /><br /><strong><font size="4">SVE-2025-1529(CVE-2025-21053): Out-of-bounds write in libpadm.so</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15, 16<br />Reported on: July 28, 2025<br />Disclosure status: Privately disclosed<br />Out-of-bounds write in the parsing header for JPEG decoding in libpadm.so prior to SMR Oct-2025 Release 1 allows local attackers to cause memory corruption.<br />The patch adds proper input validation.<br /><br /><br /><strong><font size="4">SVE-2025-1540(CVE-2025-21054): Out-of-bounds read in libpadm.so</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15, 16<br />Reported on: July 29, 2025<br />Disclosure status: Privately disclosed<br />Out-of-bounds read in the parsing header for JPEG decoding in libpadm.so prior to SMR Oct-2025 Release 1 allows local attackers to potentially access out-of-bounds memory.<br />The patch adds proper boundary check.<br /><br /><br /><strong><font size="4">SVE-2025-1620(CVE-2025-21049): Improper access control in SecSettings</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 15, 16<br />Reported on: August 7, 2025<br />Disclosure status: Privately disclosed<br />Improper access control in SecSettings prior to SMR Oct-2025 Release 1 allows local attackers to access sensitive information. User interaction is required for triggering this vulnerability.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2025-1845(CVE-2025-21055): Out-of-bounds read and write in libimagecodec.quram.so</font></strong><br /><br />Severity: High<br />Affected versions: Android 13, 14, 15, 16<br />Reported on: September 2, 2025<br />Disclosure status: Privately disclosed<br />Out-of-bounds read and write in libimagecodec.quram.so prior to SMR Oct-2025 Release 1 allows remote attackers to access out-of-bounds memory.<br />The patch adds proper boundary check.<br /><br /><br /><em>Some SVE items included in the Samsung Android Security Update cannot be disclosed at this time.</em></font>
+		                	<br /><br /><br />
+		                	<strong><font size="4">Acknowledgements</font></strong><br />
+		                	<pre  style='font-family: "SamsungOne", Arial, sans-serif;margin-left:-10px'><font size="3">Dawuge: SVE-2024-1838
+localh0ster: SVE-2025-0021
+Elias Schröder: SVE-2025-0465
+Sithi (@0xsithi // sithi.me): SVE-2025-0903
+Dawuge of Shuffle Team: SVE-2025-1527, SVE-2025-1528, SVE-2025-1529, SVE-2025-1540
+011100101001: SVE-2025-1620
+Brendon Tiszka, Benoît Sevens, and Clement Lecigne of Google Project Zero and Google Threat Analysis Group: SVE-2025-1845</font></pre>
+		                	
+		        	 </div>
+		        </div>
+			
+            	<div id='3'></div>
+            	<div class="wrap_acc">
+            	<div class="acc_title" id="September"  data-a="3" data-b="September"><a href="javascript:;" title="Detail view open">SMR-SEP-2025</a></div>
+		                <div class="acc_sub">
+		                	<font size="3">Samsung Mobile is releasing a maintenance release for major flagship models as part of monthly Security Maintenance Release (SMR) process. This SMR package includes patches from Google and Samsung.<br /><br /><br /><font size="4">Google Patches for the following CVEs from Android Security Bulletin are applied in this Security Maintenance Release - September 2025 Package. </font><br /><br /><strong><font size="4">Critical</font></strong><br />CVE-2025-48539, CVE-2025-27034<br /><br /><strong><font size="4">High</font></strong><br />CVE-2025-48543, CVE-2025-0089, CVE-2025-48540, CVE-2025-48546, CVE-2025-48548, CVE-2025-48549, CVE-2025-48552, CVE-2025-48553, CVE-2025-48556, CVE-2025-48558, CVE-2025-48563, CVE-2025-48537, CVE-2025-48545, CVE-2025-48560, CVE-2025-48562, CVE-2025-48538, CVE-2025-48542, CVE-2025-48550, CVE-2025-48554, CVE-2025-48559, CVE-2023-40130, CVE-2025-26464, CVE-2025-32323, CVE-2025-32327, CVE-2025-48532, CVE-2025-48535, CVE-2025-48541, CVE-2025-48547, CVE-2025-48581, CVE-2025-26447, CVE-2025-48551, CVE-2025-48524, CVE-2025-48534, CVE-2024-7881, CVE-2024-47898, CVE-2024-47899, CVE-2025-0467, CVE-2025-46710, CVE-2025-25179, CVE-2025-25180, CVE-2025-8109, CVE-2025-1706, CVE-2025-21701, CVE-2025-21756, CVE-2025-1246, CVE-2025-46708, CVE-2025-46707, CVE-2025-38352, CVE-2025-27032, CVE-2025-21482, CVE-2025-47326, CVE-2025-47329, CVE-2025-47328, CVE-2025-20708, CVE-2025-20703, CVE-2025-3212<br /><br /><strong><font size="4">Moderate</font></strong><br />None<br /><br /><strong><font size="4">Already included in previous updates</font></strong><br />CVE-2025-32322<br /><br /><strong><font size="4">Not applicable to Samsung devices</font></strong><br />CVE-2025-32346, CVE-2025-48557, CVE-2025-21487, CVE-2025-21483, CVE-2025-21484, CVE-2025-21488, CVE-2025-21481, CVE-2025-47317, CVE-2025-47318, CVE-2025-20704<br /><br /><br /><i>※ Please see Android Security Bulletin for detailed information on Google patches.</i><br /><br /><br /><font size="4">Samsung Semiconductor patch is also included in this Security Maintenance Release for the following CVEs:</font><br /><br /><strong><font size="4">High</font></strong><br />CVE-2025-32100<br /><br /><i>※ Please see Samsung Semiconductor <a href="https://semiconductor.samsung.com/support/quality-support/product-security-updates" style="color:blue" rel="nofollow">Product Security Update</a> for detailed information on Samsung Semiconductor patches.</i><br /><br /><br />Along with Google patches and Samsung Semiconductor patches, Samsung Mobile provides 25 Samsung Vulnerabilities and Exposures (SVE) items described below, in order to improve our customer’s confidence on security of Samsung Mobile devices. Samsung security index (SSI), found in “Security software version”, SMR Sep-2025 Release 1 includes all patches from Samsung and Google. Some of the SVE items may not be included in this package, in case these items were already included in a previous maintenance release.<br /><br /><br /><strong><font size="4">SVE-2024-2288(CVE-2025-21032): Improper access control in One UI Home</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 14, 15<br />Reported on: December 6, 2024<br />Disclosure status: Privately disclosed<br />Improper access control in One UI Home prior to SMR Sep-2025 Release 1 allows physical attackers to bypass Kiosk mode under limited conditions.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2025-0012(CVE-2025-21033): Improper access control in ContactProvider</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 14, 15<br />Reported on: January 4, 2025<br />Disclosure status: Privately disclosed<br />Improper access control in ContactProvider prior to SMR Sep-2025 Release 1 allows local attackers to access sensitive information.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2025-0633(CVE-2025-21025): Improper access control in MARsExemptionManager</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15, 16<br />Reported on: April 18, 2025<br />Disclosure status: Privately disclosed<br />Improper access control in MARsExemptionManager prior to SMR Sep-2025 Release 1 allows local attackers to be excluded from background execution management.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2025-0659(CVE-2025-21034): Out-of-bounds write in libsavsvc.so</font></strong><br /><br />Severity: High<br />Affected versions: Android 13, 14, 15, 16<br />Reported on: April 24, 2025<br />Disclosure status: Privately disclosed<br />Out-of-bounds write in libsavsvc.so prior to SMR Sep-2025 Release 1 allows local attackers to potentially execute arbitrary code.<br />The patch adds proper input validation.<br /><br /><br /><strong><font size="4">SVE-2025-0693(CVE-2025-21026): Improper handling of insufficient permission in ImsService</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15, 16<br />Reported on: April 28, 2025<br />Disclosure status: Privately disclosed<br />Improper handling of insufficient permission in ImsService prior to SMR Sep-2025 Release 1 allows local attackers to interrupt the call.<br />The patch removes unused code.<br /><br /><br /><strong><font size="4">SVE-2025-0697(CVE-2025-21027): Improper verification of intent by broadcast receiver in ImsService</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15, 16<br />Reported on: April 28, 2025<br />Disclosure status: Privately disclosed<br />Improper verification of intent by broadcast receiver in ImsService prior to SMR Sep-2025 Release 1 allows local attackers to temporarily disable the SIM.<br />The patch adds proper permission.<br /><br /><br /><strong><font size="4">SVE-2025-0954(CVE-2025-21028): Improper privilege management in ThemeManager</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 15, 16<br />Reported on: May 31, 2025<br />Disclosure status: Privately disclosed<br />Improper privilege management in ThemeManager prior to SMR Sep-2025 Release 1 allows local privileged attackers to reuse trial items.<br />The patch adds proper validation logic.<br /><br /><br /><strong><font size="4">SVE-2025-0980(CVE-2025-21029): Improper handling of insufficient permission in System UI</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15, 16<br />Reported on: June 5, 2025<br />Disclosure status: Privately disclosed<br />Improper handling of insufficient permission in System UI prior to SMR Sep-2025 Release 1 allows local attackers to send arbitrary replies to messages from the cover display.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2025-1016(CVE-2025-21030): Improper handling of insufficient permission in AppPrelaunchManagerService</font></strong><br /><br />Severity: Moderate<br />Affected versions: Chinese Android 15, 16<br />Reported on: June 9, 2025<br />Disclosure status: Privately disclosed<br />Improper handling of insufficient permission in AppPrelaunchManagerService prior to SMR Sep-2025 Release 1 in Chinese Android 15 allows local attackers to execute arbitrary application in the background.<br />The patch adds proper permission.<br /><br /><br /><strong><font size="4">SVE-2025-1203(CVE-2025-21031): Improper access control in ImsService</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15, 16<br />Reported on: June 25, 2025<br />Disclosure status: Privately disclosed<br />Improper access control in ImsService prior to SMR Sep-2025 Release 1 allows local attackers to use the privileged APIs.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2025-1702(CVE-2025-21043): Out-of-bounds Write in libimagecodec.quram.so</font></strong><br /><br />Severity: Critical<br />Affected versions: Android 13, 14, 15, 16<br />Reported on: August 13, 2025<br />Disclosure status: Privately disclosed<br />Out-of-bounds Write in libimagecodec.quram.so prior to SMR Sep-2025 Release 1 allows remote attackers to execute arbitrary code.<br />The patch fixed the incorrect implementation.<br />※ Samsung was notified that an exploit for this issue has existed in the wild.<br /><br /><br /><em>Some SVE items included in the Samsung Android Security Update cannot be disclosed at this time.</em></font>
+		                	<br /><br /><br />
+		                	<strong><font size="4">Acknowledgements</font></strong><br />
+		                	<pre  style='font-family: "SamsungOne", Arial, sans-serif;margin-left:-10px'><font size="3">localh0ster: SVE-2025-0012
+balance: SVE-2025-0633, SVE-2025-0980, SVE-2025-1016, SVE-2025-1203
+hsia.angsh: SVE-2025-0693, SVE-2025-0697
+Rajesh Porkodi: SVE-2025-0954
+Meta and WhatsApp Security Teams: SVE-2025-1702</font></pre>
+		                	
+		        	 </div>
+		        </div>
+			
+            	<div id='4'></div>
+            	<div class="wrap_acc">
+            	<div class="acc_title" id="August"  data-a="4" data-b="August"><a href="javascript:;" title="Detail view open">SMR-AUG-2025</a></div>
+		                <div class="acc_sub">
+		                	<font size="3">Samsung Mobile is releasing a maintenance release for major flagship models as part of monthly Security Maintenance Release (SMR) process. This SMR package includes patches from Google and Samsung.<br /><br /><br /><font size="4">Google Patches for the following CVEs from Android Security Bulletin are applied in this Security Maintenance Release - August 2025 Package. </font><br /><br /><strong><font size="4">Critical</font></strong><br />CVE-2025-48530<br /><br /><strong><font size="4">High</font></strong><br />CVE-2025-22441, CVE-2025-48533, CVE-2025-0932, CVE-2025-32324, CVE-2025-32341, CVE-2025-32349, CVE-2025-48522, CVE-2025-48528, CVE-2025-0076, CVE-2021-39810, CVE-2025-32333, CVE-2025-32345, CVE-2025-32347, CVE-2025-48523, CVE-2025-48526, CVE-2025-48531, CVE-2025-48527, CVE-2025-48529, CVE-2025-32332, CVE-2025-21432, CVE-2025-21465, CVE-2025-21477, CVE-2025-21464, CVE-2025-27065, CVE-2025-27066, CVE-2025-27073, CVE-2025-20696<br /><br /><strong><font size="4">Moderate</font></strong><br />None<br /><br /><strong><font size="4">Already included in previous updates</font></strong><br />CVE-2025-21479, CVE-2025-27038, CVE-2025-27062<br /><br /><strong><font size="4">Not applicable to Samsung devices</font></strong><br />CVE-2025-32350<br /><br /><br /><i>※ Please see Android Security Bulletin for detailed information on Google patches.</i><br /><br /><br />Along with Google patches, Samsung Mobile provides 18 Samsung Vulnerabilities and Exposures (SVE) items described below, in order to improve our customer’s confidence on security of Samsung Mobile devices. Samsung security index (SSI), found in “Security software version”, SMR Aug-2025 Release 1 includes all patches from Samsung and Google. Some of the SVE items may not be included in this package, in case these items were already included in a previous maintenance release.<br /><br /><br /><strong><font size="4">SVE-2024-2263(CVE-2025-21010): Improper privilege management in SamsungAccount</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15, 16<br />Reported on: December 3, 2024<br />Disclosure status: Privately disclosed<br />Improper privilege management in SamsungAccount prior to SMR Aug-2025 Release 1 allows local privileged attackers to deactivate Samsung account.<br />The patch adds proper privilege management.<br /><br /><br /><strong><font size="4">SVE-2025-0094(CVE-2025-21016): Improper access control in PkgPredictorService</font></strong><br /><br />Severity: Moderate<br />Affected versions: Chinese Android 13, 14, 15, 16<br />Reported on: January 17, 2025<br />Disclosure status: Privately disclosed<br />Improper access control in PkgPredictorService prior to SMR Aug-2025 Release 1 in Chinese Android 13, 14, 15 and 16 allows local attackers to use the privileged APIs.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2025-0279(CVE-2025-20990): Improper access control in accessing system device node</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15<br />Reported on: February 17, 2025<br />Disclosure status: Privately disclosed<br />Improper access control in accessing system device node prior to SMR Aug-2025 Release 1 allows local attackers to access device identifier.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2025-0416(CVE-2025-21011): Improper access control in SemSensorService for Galaxy Watch</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android Watch 16<br />Reported on: March 14, 2025<br />Disclosure status: Privately disclosed<br />Improper access control in SemSensorService for Galaxy Watch prior to SMR Aug-2025 Release 1 allows local attackers to access sensitive information related to motion and body sensors.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2025-0458(CVE-2025-21012): Improper access control in fall detection for Galaxy Watch</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android Watch 16<br />Reported on: March 19, 2025<br />Disclosure status: Privately disclosed<br />Improper access control in fall detection for Galaxy Watch prior to SMR Aug-2025 Release 1 allows local attackers to modify fall detection configuration.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2025-0483(CVE-2025-21013): Improper access control in SemSensorManager for Galaxy Watch</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android Watch 16<br />Reported on: March 24, 2025<br />Disclosure status: Privately disclosed<br />Improper access control in SemSensorManager for Galaxy Watch prior to SMR Aug-2025 Release 1 allows local attackers to access sensitive information related to outdoor exercise and sleep time.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2025-0568(CVE-2025-21014): Improper export of android application component in Emergency SoS</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15, 16<br />Reported on: April 10, 2025<br />Disclosure status: Privately disclosed<br />Improper export of android application component in Emergency SoS prior to SMR Aug-2025 Release 1 allows local attackers to access sensitive information.<br />The patch adds proper permission.<br /><br /><br /><strong><font size="4">SVE-2025-0698(CVE-2025-21015): Path Traversal in Document scanner</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 15, 16<br />Reported on: April 28, 2025<br />Disclosure status: Privately disclosed<br />Path Traversal in Document scanner prior to SMR Aug-2025 Release 1 allows local attackers to delete file with Document scanner&#39;s privilege.<br />The patch adds proper input validation.<br /><br /><br /><em>Some SVE items included in the Samsung Android Security Update cannot be disclosed at this time.</em></font>
+		                	<br /><br /><br />
+		                	<strong><font size="4">Acknowledgements</font></strong><br />
+		                	<pre  style='font-family: "SamsungOne", Arial, sans-serif;margin-left:-10px'><font size="3">hsia.angsh: SVE-2024-2263
+Dawuge of Shuffle Team: SVE-2025-0094
+localh0ster: SVE-2025-0279, SVE-2025-0416, SVE-2025-0458, SVE-2025-0483, SVE-2025-0568
+Bob Lam: SVE-2025-0698</font></pre>
+		                	
+		        	 </div>
+		        </div>
+			
+            	<div id='5'></div>
+            	<div class="wrap_acc">
+            	<div class="acc_title" id="July"  data-a="5" data-b="July"><a href="javascript:;" title="Detail view open">SMR-JUL-2025</a></div>
+		                <div class="acc_sub">
+		                	<font size="3">Samsung Mobile is releasing a maintenance release for major flagship models as part of monthly Security Maintenance Release (SMR) process. This SMR package includes patches from Google and Samsung.<br /><br /><br /><font size="4">Google Patches for the following CVEs from Android Security Bulletin are applied in this Security Maintenance Release - July 2025 Package.</font><br /><br /><strong><font size="4">Critical</font></strong><br />CVE-2025-21450<br /><br /><strong><font size="4">High</font></strong><br />CVE-2024-53010, CVE-2025-0819, CVE-2025-26433, CVE-2025-26454, CVE-2025-32321, CVE-2025-22436, CVE-2023-24023, CVE-2024-49714, CVE-2025-32325, CVE-2025-32326, CVE-2025-32331, CVE-2025-32330, CVE-2025-21449, CVE-2025-21446, CVE-2025-21433, CVE-2025-27052, CVE-2025-27057, CVE-2025-27042, CVE-2025-27056, CVE-2025-27043, CVE-2025-27061<br /><br /><strong><font size="4">Moderate</font></strong><br />None<br /><br /><strong><font size="4">Already included in previous updates</font></strong><br />CVE-2025-21454<br /><br /><strong><font size="4">Not applicable to Samsung devices</font></strong><br />CVE-2025-21427<br /><br /><br /><i>※ Please see Android Security Bulletin for detailed information on Google patches.</i><br /><br /><br /><font size="4">Samsung Semiconductor patch is also included in this Security Maintenance Release for the following CVEs:</font><br /><br /><strong><font size="4">High</font></strong><br />CVE-2025-47202<br /><br /><i>※ Please see Samsung Semiconductor <a href="https://semiconductor.samsung.com/support/quality-support/product-security-updates" style="color:blue" rel="nofollow">Product Security Update</a> for detailed information on Samsung Semiconductor patches.</i><br /><br /><br />Along with Google patches and Samsung Semiconductor patches, Samsung Mobile provides 18 Samsung Vulnerabilities and Exposures (SVE) items described below, in order to improve our customer’s confidence on security of Samsung Mobile devices. Samsung security index (SSI), found in “Security software version”, SMR Jul-2025 Release 1 includes all patches from Samsung and Google. Some of the SVE items may not be included in this package, in case these items were already included in a previous maintenance release.<br /><br /><br /><strong><font size="4">SVE-2024-2304(CVE-2025-20983, CVE-2025-20982): Out-of-bounds write in KnoxVault trustlet</font></strong><br /><br />Severity: High<br />Affected versions: Android 14, 15<br />Reported on: December 8, 2024<br />Disclosure status: Privately disclosed<br />Out-of-bounds write in KnoxVault trustlet prior to SMR Jul-2025 Release 1 allows local privileged attackers to write out-of-bounds memory.<br />The patch adds proper input validation.<br /><br /><br /><strong><font size="4">SVE-2024-2335(CVE-2025-21004): Improper verification of intent by broadcast receiver in SystemUI for Galaxy Watch</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android Watch 14<br />Reported on: December 12, 2024<br />Disclosure status: Privately disclosed<br />Improper verification of intent by broadcast receiver in SystemUI for Galaxy Watch prior to SMR Jul-2025 Release 1 allows local attackers to power off the device.<br />The patch adds access control.<br /><br /><br /><strong><font size="4">SVE-2025-0047(CVE-2025-20997): Incorrect default permission in Framework for Galaxy Watch</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android Watch 14<br />Reported on: January 9, 2025<br />Disclosure status: Privately disclosed<br />Incorrect default permission in Framework for Galaxy Watch prior to SMR Jul-2025 Release 1 allows local attackers to reset some configuration of Galaxy Watch.<br />The patch removes unused code.<br /><br /><br /><strong><font size="4">SVE-2025-0123(CVE-2025-20998): Improper access control in SamsungAccount for Galaxy Watch</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android Watch 14<br />Reported on: January 22, 2025<br />Disclosure status: Privately disclosed<br />Improper access control in SamsungAccount for Galaxy Watch prior to SMR Jul-2025 Release 1 allows local attackers to access phone number.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2025-0348(CVE-2025-20999): Improper authorization in accessing saved Wi-Fi password for Galaxy Tablet</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15<br />Reported on: March 2, 2025<br />Disclosure status: Privately disclosed<br />Improper authorization in accessing saved Wi-Fi password for Galaxy Tablet prior to SMR Jul-2025 Release 1 allows secondary users to access owner&#39;s saved Wi-Fi password.<br />The patch adds proper authorization verification logic.<br /><br /><br /><strong><font size="4">SVE-2025-0664(CVE-2025-21000): Improper privilege management in Bluetooth</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15<br />Reported on: April 25, 2025<br />Disclosure status: Privately disclosed<br />Improper privilege management in Bluetooth prior to SMR Jul-2025 Release 1 allows local attackers to enable Bluetooth.<br />The patch adds proper validation logic.<br /><br /><br /><strong><font size="4">SVE-2025-0675(CVE-2025-21001): Improper access control in LeAudioService</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 14, 15<br />Reported on: April 25, 2025<br />Disclosure status: Privately disclosed<br />Improper access control in LeAudioService prior to SMR Jul-2025 Release 1 allows local attackers to stop broadcasting Auracast.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2025-0676(CVE-2025-21002): Improper access control in LeAudioService</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 14, 15<br />Reported on: April 25, 2025<br />Disclosure status: Privately disclosed<br />Improper access control in LeAudioService prior to SMR Jul-2025 Release 1 allows local attackers to manipulate broadcasting Auracast.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2025-0710(CVE-2025-21003): Insecure storage of sensitive information in Emergency SOS</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15<br />Reported on: April 30, 2025<br />Disclosure status: Privately disclosed<br />Insecure storage of sensitive information in Emergency SOS prior to SMR Jul-2025 Release 1 allows local attackers to access sensitive information.<br />The patch was modified to securely save sensitive information.<br /><br /><br /><em>Some SVE items included in the Samsung Android Security Update cannot be disclosed at this time.</em></font>
+		                	<br /><br /><br />
+		                	<strong><font size="4">Acknowledgements</font></strong><br />
+		                	<pre  style='font-family: "SamsungOne", Arial, sans-serif;margin-left:-10px'><font size="3">Dawuge: SVE-2024-2304
+localh0ster: SVE-2024-2335, SVE-2025-0047, SVE-2025-0123, SVE-2025-0348, SVE-2025-0664
+hsia.angsh: SVE-2025-0675, SVE-2025-0676</font></pre>
+		                	
+		        	 </div>
+		        </div>
+			
+            	<div id='6'></div>
+            	<div class="wrap_acc">
+            	<div class="acc_title" id="June"  data-a="6" data-b="June"><a href="javascript:;" title="Detail view open">SMR-JUN-2025</a></div>
+		                <div class="acc_sub">
+		                	<font size="3">Samsung Mobile is releasing a maintenance release for major flagship models as part of monthly Security Maintenance Release (SMR) process. This SMR package includes patches from Google and Samsung.<br /><br /><br /><font size="4">Google patches include patches up to Android Security Bulletin – June 2025 package. The Bulletin (June 2025) contains the following CVE items:</font><br /><br /><strong><font size="4">Critical</font></strong><br />None<br /><br /><strong><font size="4">High</font></strong><br />CVE-2025-0427, CVE-2024-47896, CVE-2024-12577, CVE-2024-52939, CVE-2024-47900, CVE-2024-46974, CVE-2024-47891, CVE-2024-46975, CVE-2025-21459, CVE-2025-26456, CVE-2025-26450, CVE-2025-26452, CVE-2025-26455, CVE-2025-26458, CVE-2025-26462, CVE-2025-32312, CVE-2025-26437, CVE-2025-26448, CVE-2025-26432, CVE-2025-26449, CVE-2025-26463, CVE-2025-26443, CVE-2025-26441, CVE-2025-26445, CVE-2025-26453, CVE-2025-27038, CVE-2024-12576, CVE-2024-12837, CVE-2024-47893, CVE-2025-0073, CVE-2025-0468, CVE-2025-0478, CVE-2025-0835, CVE-2025-21424, CVE-2025-25178, CVE-2025-21486<br /><br /><strong><font size="4">Moderate</font></strong><br />None<br /><br /><strong><font size="4">Already included in previous updates</font></strong><br />CVE-2025-21485<br /><br /><strong><font size="4">Not applicable to Samsung devices</font></strong><br />CVE-2024-53019, CVE-2024-53020, CVE-2024-53021, CVE-2024-53026, CVE-2025-27029<br /><br /><br /><i>※ Please see Android Security Bulletin for detailed information on Google patches.</i><br /><br /><br /><font size="4">Samsung Semiconductor patches are also included in this Security Maintenance Release with the following CVE item:</font><br /><br /><strong><font size="4">High</font></strong><br />CVE-2025-23106, CVE-2025-23104, CVE-2025-23107, CVE-2025-23103, CVE-2025-23099, CVE-2025-23098, CVE-2025-23102, CVE-2025-23101, CVE-2025-23096, CVE-2025-23095<br /><br /><i>※ Please see Samsung Semiconductor <a href="https://semiconductor.samsung.com/support/quality-support/product-security-updates" style="color:blue" rel="nofollow">Product Security Update</a> for detailed information on Samsung Semiconductor patches.</i><br /><br /><br />Along with Google patches and Samsung Semiconductor patches, Samsung Mobile provides 19 Samsung Vulnerabilities and Exposures (SVE) items described below, in order to improve our customer’s confidence on security of Samsung Mobile devices. Samsung security index (SSI), found in “Security software version”, SMR Jun-2025 Release 1 includes all patches from Samsung and Google. Some of the SVE items may not be included in this package, in case these items were already included in a previous maintenance release.<br /><br /><br /><strong><font size="4">SVE-2024-1538(CVE-2025-20993, CVE-2025-20992): Out-of-bounds read and write in libsecimaging.camera.samsung.so</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15<br />Reported on: August 2, 2024<br />Disclosure status: Privately disclosed<br />Out-of-bounds read and write in libsecimaging.camera.samsung.so prior to SMR Jun-2025 Release 1 allows local attackers to cause memory corruption.<br />The patch adds proper input validation.<br /><br /><br /><strong><font size="4">SVE-2024-2235(CVE-2025-20981): Improper access control in AudioService</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15<br />Reported on: November 26, 2024<br />Disclosure status: Privately disclosed<br />Improper access control in AudioService prior to SMR Jun-2025 Release 1 allows local attackers to access sensitive information.<br />The patch removes unnecessary implementation.<br /><br /><br /><strong><font size="4">SVE-2024-2371(CVE-2025-20984): Incorrect default permission in Samsung Cloud for Galaxy Watch</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android Watch 14<br />Reported on: December 18, 2024<br />Disclosure status: Privately disclosed<br />Incorrect default permission in Samsung Cloud for Galaxy Watch prior to SMR Jun-2025 Release 1 allows local attackers to access data in Samsung Cloud for Galaxy Watch.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2024-2466(CVE-2025-20985): Improper privilege management in ThemeManager</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15<br />Reported on: December 27, 2024<br />Disclosure status: Privately disclosed<br />Improper privilege management in ThemeManager prior to SMR Jun-2025 Release 1 allows local privileged attackers to reuse trial items.<br />The patch adds proper validation logic.<br /><br /><br /><strong><font size="4">SVE-2024-2482(CVE-2025-20986): Improper access control in ScreenCapture for Galaxy Watch</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android Watch 14<br />Reported on: December 30, 2024<br />Disclosure status: Privately disclosed<br />Improper access control in ScreenCapture for Galaxy Watch prior to SMR Jun-2025 Release 1 allows local attackers to take screenshots.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2025-0024(CVE-2025-20987): Improper access control in fingerprint trustlet</font></strong><br /><br />Severity: High<br />Affected versions: Android 13, 14, 15<br />Reported on: January 6, 2025<br />Disclosure status: Privately disclosed<br />Improper access control in fingerprint trustlet prior to SMR Jun-2025 Release 1 allows local privileged attackers to get an auth_token.<br />The patch adds proper validation logic.<br /><br /><br /><strong><font size="4">SVE-2025-0133(CVE-2025-20988): Out-of-bounds read in fingerprint trustlet</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15<br />Reported on: January 24, 2025<br />Disclosure status: Privately disclosed<br />Out-of-bounds read in fingerprint trustlet prior to SMR Jun-2025 Release 1 allows local privileged attackers to read out-of-bounds memory.<br />The patch removes unnecessary implementation.<br /><br /><br /><strong><font size="4">SVE-2025-0134(CVE-2025-20989): Improper logging in fingerprint trustlet</font></strong><br /><br />Severity: High<br />Affected versions: Android 13, 14, 15<br />Reported on: January 24, 2025<br />Disclosure status: Privately disclosed<br />Improper logging in fingerprint trustlet prior to SMR Jun-2025 Release 1 allows local privileged attackers to get a hmac_key.<br />The patch removes unnecessary implementation.<br /><br /><br /><strong><font size="4">SVE-2025-0534(CVE-2025-20991): Improper export of Android application components in Bluetooth</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15<br />Reported on: April 2, 2025<br />Disclosure status: Privately disclosed<br />Improper export of Android application components in Bluetooth prior to SMR Jun-2025 Release 1 allows local attackers to make devices discoverable.<br />The patch adds proper access control.<br /><br /><br /><em>Some SVE items included in the Samsung Android Security Update cannot be disclosed at this time.</em></font>
+		                	<br /><br /><br />
+		                	<strong><font size="4">Acknowledgements</font></strong><br />
+		                	<pre  style='font-family: "SamsungOne", Arial, sans-serif;margin-left:-10px'><font size="3">Qiu Mingran, Wang Renxiang: SVE-2024-1538
+hsia.angsh: SVE-2024-2235
+localh0ster: SVE-2024-2371, SVE-2024-2482, SVE-2025-0534
+xdek42: SVE-2024-2466
+DARKNAVY(@DarkNavyOrg): SVE-2025-0024, SVE-2025-0133, SVE-2025-0134</font></pre>
+		                	
+		        	 </div>
+		        </div>
+			
+            	<div id='7'></div>
+            	<div class="wrap_acc">
+            	<div class="acc_title" id="May"  data-a="7" data-b="May"><a href="javascript:;" title="Detail view open">SMR-MAY-2025</a></div>
+		                <div class="acc_sub">
+		                	<font size="3">Samsung Mobile is releasing a maintenance release for major flagship models as part of monthly Security Maintenance Release (SMR) process. This SMR package includes patches from Google and Samsung.<br /><br /><br /><font size="4">Google patches include patches up to Android Security Bulletin – May 2025 package. The Bulletin (May 2025) contains the following CVE items:</font><br /><br /><strong><font size="4">Critical</font></strong><br />None<br /><br /><strong><font size="4">High</font></strong><br />CVE-2024-43702, CVE-2024-43703, CVE-2024-33058, CVE-2024-43065, CVE-2024-43066, CVE-2024-46972, CVE-2024-50264, CVE-2024-47895, CVE-2024-52936, CVE-2024-52938, CVE-2024-56556, CVE-2024-47897, CVE-2024-52937, CVE-2024-47894, CVE-2025-0050, CVE-2025-21446, CVE-2025-21430, CVE-2025-21448, CVE-2025-21434, CVE-2025-20656, CVE-2025-20657, CVE-2025-20658, CVE-2023-21342, CVE-2024-34739, CVE-2025-0077, CVE-2025-0087, CVE-2025-22425, CVE-2025-26422, CVE-2025-26426, CVE-2025-26427, CVE-2025-26428, CVE-2025-26436, CVE-2025-26440, CVE-2025-26444, CVE-2025-26424, CVE-2025-26442, CVE-2025-26429, CVE-2025-27363, CVE-2025-26420, CVE-2025-26421, CVE-2025-26423, CVE-2025-26425, CVE-2025-26430, CVE-2025-26435, CVE-2025-26438, CVE-2023-35657, CVE-2025-26439, CVE-2025-26419, CVE-2025-26431, CVE-2024-40664, CVE-2025-0072, CVE-2024-49845, CVE-2025-21467, CVE-2025-21468, CVE-2025-21479, CVE-2025-21453, CVE-2024-49846, CVE-2024-49847, CVE-2024-49739<br /><br /><strong><font size="4">Moderate</font></strong><br />None<br /><br /><strong><font size="4">Already included in previous updates</font></strong><br />CVE-2024-45549, CVE-2025-21435, CVE-2025-21436, CVE-2025-20666, CVE-2024-49842, CVE-2024-49841, CVE-2024-45580<br /><br /><strong><font size="4">Not applicable to Samsung devices</font></strong><br />CVE-2024-45552, CVE-2025-21429, CVE-2025-20655, CVE-2024-49835<br /><br /><br /><i>※ Please see Android Security Bulletin for detailed information on Google patches.</i><br /><br /><br /><font size="4">Samsung Semiconductor patches are also included in this Security Maintenance Release with the following CVE item:</font><br /><br /><strong><font size="4">High</font></strong><br />CVE-2025-22377, CVE-2025-26784, CVE-2025-26785<br /><br /><i>※ Please see Samsung Semiconductor <a href="https://semiconductor.samsung.com/support/quality-support/product-security-updates" style="color:blue" rel="nofollow">Product Security Update</a> for detailed information on Samsung Semiconductor patches.</i><br /><br /><br />Along with Google patches and Samsung Semiconductor patches, Samsung Mobile provides 20 Samsung Vulnerabilities and Exposures (SVE) items described below, in order to improve our customer’s confidence on security of Samsung Mobile devices. Samsung security index (SSI), found in “Security software version”, SMR May-2025 Release 1 includes all patches from Samsung and Google. Some of the SVE items may not be included in this package, in case these items were already included in a previous maintenance release.<br /><br /><br /><strong><font size="4">SVE-2024-1830(CVE-2025-20937): Out-of-bounds write in Keymaster trustlet</font></strong><br /><br />Severity: High<br />Affected versions: Android 13, 14, 15<br />Reported on: September 19, 2024<br />Disclosure status: Privately disclosed<br />Out-of-bounds write in Keymaster trustlet prior to SMR May-2025 Release 1 allows local privileged attackers to write out-of-bounds memory.<br />The patch adds proper input validation.<br /><br /><br /><strong><font size="4">SVE-2024-2247(CVE-2025-20953): Improper access control in SmartManagerCN</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15<br />Reported on: November 29, 2024<br />Disclosure status: Privately disclosed<br />Improper access control in SmartManagerCN prior to SMR May-2025 Release 1 allows local attackers to launch activities within SmartManagerCN.<br />The patch adds proper validation logic.<br /><br /><br /><strong><font size="4">SVE-2024-2299(CVE-2025-20954): Use of implicit intent for sensitive communication in EnrichedCall</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15<br />Reported on: December 7, 2024<br />Disclosure status: Privately disclosed<br />Use of implicit intent for sensitive communication in EnrichedCall prior to SMR May-2025 Release 1 allows local attackers to access sensitive information. User interaction is required for triggering this vulnerability.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2024-2369(CVE-2025-20955): Improper Export of Android Application Components in NotificationHistoryImageProvider</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15<br />Reported on: December 17, 2024<br />Disclosure status: Privately disclosed<br />Improper Export of Android Application Components in NotificationHistoryImageProvider prior to SMR May-2025 Release 1 allows local attackers to access notification images.<br />The patch adds proper permission.<br /><br /><br /><strong><font size="4">SVE-2024-2421(CVE-2025-20956): Improper export of android application components in Settings in Galaxy Watch</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android Watch 14<br />Reported on: December 23, 2024<br />Disclosure status: Privately disclosed<br />Improper export of android application components in Settings in Galaxy Watch prior to SMR May-2025 Release 1 allows physical attackers to access developer settings.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2025-0007(CVE-2025-20957): Improper access control in SmartManagerCN</font></strong><br /><br />Severity: High<br />Affected versions: Android 13, 14, 15<br />Reported on: January 2, 2025<br />Disclosure status: Privately disclosed<br />Improper access control in SmartManagerCN prior to SMR May-2025 Release 1 allows local attackers to launch arbitrary activities with SmartManagerCN privilege.<br />The patch adds proper validation logic.<br /><br /><br /><strong><font size="4">SVE-2025-0084(CVE-2025-20958): Improper verification of intent by broadcast receiver in UnifiedWFC</font></strong><br /><br />Severity: Moderate<br />Affected versions: Select Android 13, 14, 15 devices<br />Reported on: January 16, 2025<br />Disclosure status: Privately disclosed<br />Improper verification of intent by broadcast receiver in UnifiedWFC prior to SMR May-2025 Release 1 allows local attackers to manipulate VoWiFi related behaviors.<br />The patch adds access control.<br /><br /><br /><strong><font size="4">SVE-2025-0096(CVE-2025-20959): Use of implicit intent for sensitive communication in Wi-Fi P2P service</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15<br />Reported on: January 17, 2025<br />Disclosure status: Privately disclosed<br />Use of implicit intent for sensitive communication in Wi-Fi P2P service prior to SMR May-2025 Release 1 allows local attackers to access sensitive information.<br />The patch removes unnecessary implementation.<br /><br /><br /><strong><font size="4">SVE-2025-0209(CVE-2025-20960): Improper handling of insufficient permission in CocktailBarService</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15<br />Reported on: February 7, 2025<br />Disclosure status: Privately disclosed<br />Improper handling of insufficient permission in CocktailBarService prior to SMR May-2025 Release 1 allows local attackers to use the privileged api.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2025-0218(CVE-2025-20961): Improper handling of insufficient permission or privileges in sepunion service</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15<br />Reported on: February 8, 2025<br />Disclosure status: Privately disclosed<br />Improper handling of insufficient permission or privileges in sepunion service prior to SMR May-2025 Release 1 allows local privileged attackers to access files with system privilege.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2025-0248(CVE-2025-20963): Out-of-bounds write in libsavsvc.so</font></strong><br /><br />Severity: High<br />Affected versions: Android 13, 14, 15<br />Reported on: February 12, 2025<br />Disclosure status: Privately disclosed<br />Out-of-bounds write in memory initialization in libsavsvc.so prior to SMR May-2025 Release 1 allows local attackers to write out-of-bounds memory.<br />The patch adds proper input validation.<br /><br /><br /><strong><font size="4">SVE-2025-0250(CVE-2025-20962): Improper handling of insufficient permission in SpenGesture service</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15<br />Reported on: February 12, 2025<br />Disclosure status: Privately disclosed<br />Improper handling of insufficient permission in SpenGesture service prior to SMR May-2025 Release 1 allows local attackers to track the S Pen position.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2025-0254(CVE-2025-20964): Out-of-bounds write in libsavsvc.so</font></strong><br /><br />Severity: High<br />Affected versions: Android 13, 14, 15<br />Reported on: February 13, 2025<br />Disclosure status: Privately disclosed<br />Out-of-bounds write in parsing media files in libsavsvc.so prior to SMR May-2025 Release 1 allows local attackers to write out-of-bounds memory.<br />The patch adds proper input validation.<br /><br /><br /><em>Some SVE items included in the Samsung Android Security Update cannot be disclosed at this time.</em></font>
+		                	<br /><br /><br />
+		                	<strong><font size="4">Acknowledgements</font></strong><br />
+		                	<pre  style='font-family: "SamsungOne", Arial, sans-serif;margin-left:-10px'><font size="3">DARKNAVY: SVE-2024-1830
+xdek42: SVE-2024-2247, SVE-2025-0218
+011100101001: SVE-2024-2299, SVE-2025-0084
+wrlu: SVE-2024-2369
+localh0ster: SVE-2024-2421, SVE-2025-0096
+开元米粉实力代购: SVE-2025-0007
+balance: SVE-2025-0209
+Natalie Silvanovich: SVE-2025-0248, SVE-2025-0254
+Yuhui Cheng, Beijing University of Posts and Telecommunications: SVE-2025-0250</font></pre>
+		                	
+		        	 </div>
+		        </div>
+			
+            	<div id='8'></div>
+            	<div class="wrap_acc">
+            	<div class="acc_title" id="April"  data-a="8" data-b="April"><a href="javascript:;" title="Detail view open">SMR-APR-2025</a></div>
+		                <div class="acc_sub">
+		                	<font size="3">Samsung Mobile is releasing a maintenance release for major flagship models as part of monthly Security Maintenance Release (SMR) process. This SMR package includes patches from Google and Samsung.<br /><br /><br /><font size="4">Google patches include patches up to Android Security Bulletin – April 2025 package. The Bulletin (April 2025) contains the following CVE items:</font><br /><br /><strong><font size="4">Critical</font></strong><br />CVE-2025-22429, CVE-2025-26416, CVE-2025-22423, CVE-2024-45551<br /><br /><strong><font size="4">High</font></strong><br />CVE-2024-46852, CVE-2024-43051, CVE-2025-22413, CVE-2024-49836, CVE-2024-49838, CVE-2024-50302, CVE-2024-53011, CVE-2024-53024, CVE-2025-20644, CVE-2025-20645, CVE-2025-22416, CVE-2025-22417, CVE-2025-22422, CVE-2025-22434, CVE-2025-22437, CVE-2025-22438, CVE-2025-22442, CVE-2024-49722, CVE-2025-22421, CVE-2025-22430, CVE-2025-22431, CVE-2024-40653, CVE-2024-49720, CVE-2024-49730, CVE-2025-22427, CVE-2025-22428, CVE-2025-22433, CVE-2025-22435, CVE-2025-22439, CVE-2024-53150, CVE-2024-53197, CVE-2024-49848, CVE-2024-49728<br /><br /><strong><font size="4">Moderate</font></strong><br />None<br /><br /><strong><font size="4">Already included in previous updates</font></strong><br />None<br /><br /><strong><font size="4">Not applicable to Samsung devices</font></strong><br />CVE-2024-53014, CVE-2024-53025, CVE-2024-53027, CVE-2025-22418, CVE-2025-22419<br /><br /><br /><i>※ Please see Android Security Bulletin for detailed information on Google patches.</i><br /><br /><br />Along with Google patches, Samsung Mobile provides 21 Samsung Vulnerabilities and Exposures (SVE) items described below, in order to improve our customer’s confidence on security of Samsung Mobile devices. Samsung security index (SSI), found in “Security software version”, SMR Apr-2025 Release 1 includes all patches from Samsung and Google. Some of the SVE items may not be included in this package, in case these items were already included in a previous maintenance release.<br /><br /><br /><strong><font size="4">SVE-2024-1685(CVE-2025-20934): Improper access control in Sticker Center</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 14<br />Reported on: August 28, 2024<br />Disclosure status: Privately disclosed<br />Improper access control in Sticker Center prior to SMR Apr-2025 Release 1 allows local attackers to access image files with system privilege.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2024-1695(CVE-2025-20935): Improper handling of insufficient permission or privileges in ClipboardService</font></strong><br /><br />Severity: High<br />Affected versions: Android 13, 14, 15<br />Reported on: August 29, 2024<br />Disclosure status: Privately disclosed<br />Improper handling of insufficient permission or privileges in ClipboardService prior to SMR Apr-2025 Release 1 allows local attackers to access files with system privilege. User interaction is required for triggering this vulnerability.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2024-1795(CVE-2025-20936): Improper access control in HDCP trustlet</font></strong><br /><br />Severity: Critical<br />Affected versions: Select Android 13, 14, 15 devices<br />Reported on: September 13, 2024<br />Disclosure status: Privately disclosed<br />Improper access control in HDCP trustlet prior to SMR Apr-2025 Release 1 allows local attackers with shell privilege to escalate their privileges to root.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2024-1920(CVE-2025-20938): Improper access control in SamsungContacts</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 14<br />Reported on: October 4, 2024<br />Disclosure status: Privately disclosed<br />Improper access control in SamsungContacts prior to SMR Apr-2025 Release 1 allows local attackers to access protected data in SamsungContacts.<br />The patch adds proper validation logic.<br /><br /><br /><strong><font size="4">SVE-2024-2341(CVE-2025-20939): Improper authorization in wireless download protocol in Galaxy Watch</font></strong><br /><br />Severity: High<br />Affected versions:  Android Watch 14<br />Reported on: December 13, 2024<br />Disclosure status: Privately disclosed<br />Improper authorization in wireless download protocol in Galaxy Watch prior to SMR Apr-2025 Release 1 allows physical attackers to update device unique identifier of Watch devices.<br />The patch adds proper authorization.<br /><br /><br /><strong><font size="4">SVE-2024-2368(CVE-2025-20940): Improper handling of insufficient permission in Samsung Device Health Manager Service</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android Watch 14<br />Reported on: December 17, 2024<br />Disclosure status: Privately disclosed<br />Improper handling of insufficient permission in Samsung Device Health Manager Service prior to SMR Apr-2025 Release 1 allows local attackers to access provider in SDMHS.<br />The patch declares proper permission.<br /><br /><br /><strong><font size="4">SVE-2024-2403(CVE-2025-20941): Improper access control in InputManager</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15<br />Reported on: December 21, 2024<br />Disclosure status: Privately disclosed<br />Improper access control in InputManager to SMR Apr-2025 Release 1 allows local attackers to access the scancode of specific input device.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2024-2445(CVE-2025-20942): Improper verification of intent by broadcast receiver in DeviceIdService</font></strong><br /><br />Severity: Moderate<br />Affected versions: Select Android 13, 14, 15 devices<br />Reported on: December 25, 2024<br />Disclosure status: Privately disclosed<br />Improper verification of intent by broadcast receiver in DeviceIdService prior to SMR Apr-2025 Release 1 allows local attackers to reset OAID.<br />The patch adds access control.<br /><br /><br /><strong><font size="4">SVE-2024-2455(CVE-2025-20943): Out-of-bounds write in secfr trustlet</font></strong><br /><br />Severity: High<br />Affected versions: Android 13, 14, 15<br />Reported on: December 26, 2024<br />Disclosure status: Privately disclosed<br />Out-of-bounds write in secfr trustlet prior to SMR Apr-2025 Release 1 allows local privileged attackers to cause memory corruption.<br />The patch adds proper input validation.<br /><br /><br /><strong><font size="4">SVE-2024-2456(CVE-2025-20948): Out-of-bounds read in secfr trustlet</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15<br />Reported on: December 26, 2024<br />Disclosure status: Privately disclosed<br />Out-of-bounds read in enrollment with cdsp frame secfr trustlet prior to SMR Apr-2025 Release 1 allows local privileged attackers to read out-of-bounds memory.<br />The patch adds proper input validation.<br /><br /><br /><strong><font size="4">SVE-2025-0030(CVE-2025-20944): Out-of-bounds read in libsavsac.so</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 13, 14, 15<br />Reported on: January 7, 2025<br />Disclosure status: Privately disclosed<br />Out-of-bounds read in parsing audio data in libsavsac.so prior to SMR Apr-2025 Release 1 allows local attackers to read out-of-bounds memory.<br />The patch adds proper boundary check.<br /><br /><br /><strong><font size="4">SVE-2025-0037(CVE-2025-20945): Improper access control in Galaxy Watch</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android Watch 14<br />Reported on: January 8, 2025<br />Disclosure status: Privately disclosed<br />Improper access control in Galaxy Watch prior to SMR Apr-2025 Release 1 allows local attackers to access sensitive information of Galaxy watch.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2025-0255(CVE-2025-20946): Improper handling of exceptional conditions in pairing specific bluetooth devices in Galaxy Watch Bluetooth pairing</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android Watch 14<br />Reported on: February 13, 2025<br />Disclosure status: Privately disclosed<br />Improper handling of exceptional conditions in pairing specific bluetooth devices in Galaxy Watch Bluetooth pairing prior to SMR Apr-2025 Release 1 allows local attackers to pair with specific bluetooth devices without user interaction.<br />The patch adds proper handling for pairing bluetooth devices.<br /><br /><br /><strong><font size="4">SVE-2025-0276(CVE-2025-20947): Improper handling of insufficient permission or privileges in ClipboardService</font></strong><br /><br />Severity: High<br />Affected versions: Android 13, 14, 15<br />Reported on: February 17, 2025<br />Disclosure status: Privately disclosed<br />Improper handling of insufficient permission or privileges in ClipboardService prior to SMR Apr-2025 Release 1 allows local attackers to access image files across multiple users. User interaction is required for triggering this vulnerability.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2025-0383(CVE-2025-20952): Improper access control in Mdecservice</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 15<br />Reported on: February 9, 2025<br />Disclosure status: Privately disclosed<br />Improper access control in Mdecservice prior to SMR Apr-2025 Release 1 allows local attackers to access arbitrary files with system privilege.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2024-1969(CVE-2025-21042): Out-of-bounds write in libimagecodec.quram.so</font></strong><br /><br />Severity: Critical<br />Affected versions: Android 13, 14, 15<br />Reported on: September 25, 2024<br />Disclosure status: Privately disclosed<br />Out-of-bounds write in libimagecodec.quram.so prior to SMR Apr-2025 Release 1 allows remote attackers to execute arbitrary code.<br />The patch adds proper input validation.<br /><br /><br /><em>Some SVE items included in the Samsung Android Security Update cannot be disclosed at this time.</em></font>
+		                	<br /><br /><br />
+		                	<strong><font size="4">Acknowledgements</font></strong><br />
+		                	<pre  style='font-family: "SamsungOne", Arial, sans-serif;margin-left:-10px'><font size="3">Dawuge: SVE-2025-0383, SVE-2024-1685
+Sam of Honor Cyber Security Lab: SVE-2024-1695, SVE-2024-1920, SVE-2025-0276
+Vincenzo Bonforte - @Bonfee1: SVE-2024-1795
+WatchOut: SVE-2024-2341
+localh0ster: SVE-2024-2368, SVE-2025-0037, SVE-2025-0255
+Yuhui Cheng: SVE-2024-2403
+Stealth Assassin: SVE-2024-2445
+HBh25Y of shuffle team: SVE-2024-2455, SVE-2024-2456
+Natalie Silvanovich: SVE-2025-0030</font></pre>
+		                	
+		        	 </div>
+		        </div>
+			
+            	<div id='9'></div>
+            	<div class="wrap_acc">
+            	<div class="acc_title" id="March"  data-a="9" data-b="March"><a href="javascript:;" title="Detail view open">SMR-MAR-2025</a></div>
+		                <div class="acc_sub">
+		                	<font size="3">Samsung Mobile is releasing a maintenance release for major flagship models as part of monthly Security Maintenance Release (SMR) process. This SMR package includes patches from Google and Samsung.<br /><br /><br /><font size="4">Google patches include patches up to Android Security Bulletin – March 2025 package. The Bulletin (March 2025) contains the following CVE items:</font><br /><br /><strong><font size="4">Critical</font></strong><br />CVE-2024-45569, CVE-2025-0074, CVE-2025-0075, CVE-2025-0084, CVE-2025-22403, CVE-2025-22408, CVE-2025-22410, CVE-2025-22411, CVE-2025-22412, CVE-2025-22409, CVE-2025-0081<br /><br /><strong><font size="4">High</font></strong><br />CVE-2024-38420, CVE-2024-38404, CVE-2024-47892, CVE-2024-43705, CVE-2024-49839, CVE-2024-49834, CVE-2024-49832, CVE-2024-49833, CVE-2025-0088, CVE-2024-53104, CVE-2024-46973, CVE-2024-52935, CVE-2024-39441, CVE-2025-20635, CVE-2025-20636, CVE-2024-20141, CVE-2024-20142, CVE-2025-0015, CVE-2024-0032, CVE-2024-43093, CVE-2025-0078, CVE-2025-0080, CVE-2024-43090, CVE-2025-0083, CVE-2025-0086, CVE-2024-49740, CVE-2023-21125, CVE-2025-0079, CVE-2025-22404, CVE-2025-22405, CVE-2025-22406, CVE-2025-0082, CVE-2025-26417, CVE-2025-0092, CVE-2025-0093, CVE-2025-22407, CVE-2025-22414, CVE-2025-22415<br /><br /><strong><font size="4">Moderate</font></strong><br />None<br /><br /><strong><font size="4">Already included in previous updates</font></strong><br />CVE-2024-45571<br /><br /><strong><font size="4">Not applicable to Samsung devices</font></strong><br />CVE-2024-45582, CVE-2024-49843, CVE-2025-20634<br /><br /><br /><i>※ Please see Android Security Bulletin for detailed information on Google patches.</i><br /><br /><br />Along with Google patches, Samsung Mobile provides 7 Samsung Vulnerabilities and Exposures (SVE) items described below, in order to improve our customer’s confidence on security of Samsung Mobile devices. Samsung security index (SSI), found in “Security software version”, SMR Mar-2025 Release 1 includes all patches from Samsung and Google. Some of the SVE items may not be included in this package, in case these items were already included in a previous maintenance release.<br /><br /><br /><strong><font size="4">SVE-2024-2099(CVE-2025-20903): Improper access control in SecSettingsIntelligence</font></strong><br /><br />Severity: High<br />Affected versions: Android 12, 13, 14, 15<br />Reported on: November 2, 2024<br />Disclosure status: Privately disclosed<br />Improper access control in SecSettingsIntelligence prior to SMR Mar-2025 Release 1 allows local attackers to launch privileged activities. User interaction is required for triggering this vulnerability.<br />The patch adds proper validation logic.<br /><br /><br /><strong><font size="4">SVE-2024-2271(CVE-2025-20908): Use of insufficiently random values in Auracast</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 14, 15<br />Reported on: December 4, 2024<br />Disclosure status: Privately disclosed<br />Use of insufficiently random values in Auracast prior to SMR Mar-2025 Release 1 allows adjacent attackers to access Auracast broadcasting.<br />The patch improves the use of random values. <br /><br /><br /><strong><font size="4">SVE-2024-2297(CVE-2025-20909): Use of implicit intent for sensitive communication in Settings</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 14<br />Reported on: December 7, 2024<br />Disclosure status: Privately disclosed<br />Use of implicit intent for sensitive communication in Settings prior to SMR Mar-2025 Release 1 allows local attackers to access sensitive information.<br />The patch adds proper validation.<br /><br /><br /><strong><font size="4">SVE-2024-2340(CVE-2025-20910): Incorrect default permission in Galaxy Watch Gallery</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android Watch 14<br />Reported on: December 13, 2024<br />Disclosure status: Privately disclosed<br />Incorrect default permission in Galaxy Watch Gallery prior to SMR Mar-2025 Release 1 allows local attackers to access data in Galaxy Watch Gallery.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2024-2359(CVE-2025-20911): Improper access control in sem_wifi service</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android Watch 14<br />Reported on: December 15, 2024<br />Disclosure status: Privately disclosed<br />Improper access control in sem_wifi service prior to SMR Mar-2025 Release 1 allows privileged local attackers to update MAC address of Galaxy Watch.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2024-2448(CVE-2025-20912): Incorrect default permission in DiagMonAgent</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android Watch 14<br />Reported on: December 25, 2024<br />Disclosure status: Privately disclosed<br />Incorrect default permission in DiagMonAgent prior to SMR Mar-2025 Release 1 allows local attackers to access data within Galaxy Watch.<br />The patch adds proper access control.<br /><br /><br /><em>Some SVE items included in the Samsung Android Security Update cannot be disclosed at this time.</em></font><div id="__endic_crx__"><div class="css-diqpy0"></div></div>
+		                	<br /><br /><br />
+		                	<strong><font size="4">Acknowledgements</font></strong><br />
+		                	<pre  style='font-family: "SamsungOne", Arial, sans-serif;margin-left:-10px'><font size="3">Sam of Honor Cyber Security Lab: SVE-2024-2099
+Frieder Steinmetz, Dennis Heinze: SVE-2024-2271
+011100101001: SVE-2024-2297
+localh0ster: SVE-2024-2340, SVE-2024-2448
+WatchOut: SVE-2024-2359</font></pre>
+		                	
+		        	 </div>
+		        </div>
+			
+            	<div id='10'></div>
+            	<div class="wrap_acc">
+            	<div class="acc_title" id="February"  data-a="10" data-b="February"><a href="javascript:;" title="Detail view open">SMR-FEB-2025</a></div>
+		                <div class="acc_sub">
+		                	<font size="3">Samsung Mobile is releasing a maintenance release for major flagship models as part of monthly Security Maintenance Release (SMR) process. This SMR package includes patches from Google and Samsung.<br /><br /><br /><font size="4">Google patches include patches up to Android Security Bulletin – February 2025 package. The Bulletin (February 2025) contains the following CVE items:</font><br /><br /><strong><font size="4">Critical</font></strong><br />CVE-2024-20154<br /><br /><strong><font size="4">High</font></strong><br />CVE-2024-43704, CVE-2024-20143, CVE-2024-20144, CVE-2024-20145, CVE-2024-20105, CVE-2024-20140, CVE-2024-20146, CVE-2024-20148, CVE-2024-21464, CVE-2024-45553, CVE-2024-45558, CVE-2024-49721, CVE-2024-49743, CVE-2024-49746, CVE-2025-0097, CVE-2025-0098, CVE-2025-0099, CVE-2023-40122, CVE-2023-40133, CVE-2023-40134, CVE-2023-40135, CVE-2023-40136, CVE-2023-40137, CVE-2023-40138, CVE-2023-40139, CVE-2024-0037, CVE-2025-0100, CVE-2024-49741, CVE-2025-0094, CVE-2025-0091, CVE-2025-0095, CVE-2024-49723, CVE-2024-49729<br /><br /><strong><font size="4">Moderate</font></strong><br />None<br /><br /><strong><font size="4">Already included in previous updates</font></strong><br />None<br /><br /><strong><font size="4">Not applicable to Samsung devices</font></strong><br />CVE-2025-0096, CVE-2024-49731<br /><br /><br /><i>※ Please see Android Security Bulletin for detailed information on Google patches.</i><br /><br /><br />Along with Google patches, Samsung Mobile provides 7 Samsung Vulnerabilities and Exposures (SVE) items described below, in order to improve our customer’s confidence on security of Samsung Mobile devices. Samsung security index (SSI), found in “Security software version”, SMR Feb-2025 Release 1 includes all patches from Samsung and Google. Some of the SVE items may not be included in this package, in case these items were already included in a previous maintenance release.<br /><br /><br /><strong><font size="4">SVE-2024-2120(CVE-2025-20904): Out-of-bounds write in mPOS TUI trustlet</font></strong><br /><br />Severity: High<br />Affected versions: Android 12, 13, 14 devices using Qualcomm chipsets<br />Reported on: November 7, 2024<br />Disclosure status: Privately disclosed<br />Out-of-bounds write in mPOS TUI trustlet prior to SMR Feb-2025 Release 1 allows local privileged attackers to cause memory corruption.<br />The patch adds proper input validation.<br /><br /><br /><strong><font size="4">SVE-2024-2122(CVE-2025-20905): Out-of-bounds read and write in mPOS TUI trustlet</font></strong><br /><br />Severity: High<br />Affected versions: Android 12, 13, 14 devices using Qualcomm chipsets<br />Reported on: November 7, 2024<br />Disclosure status: Privately disclosed<br />Out-of-bounds read and write in mPOS TUI trustlet prior to SMR Feb-2025 Release 1 allows local privileged attackers to read and write out-of-bounds memory.<br />The patch adds proper input validation.<br /><br /><br /><strong><font size="4">SVE-2024-2229(CVE-2025-20906): Improper Export of Android Application Components in Settings</font></strong><br /><br />Severity: High<br />Affected versions: Android Watch 14<br />Reported on: November 25, 2024<br />Disclosure status: Privately disclosed<br />Improper Export of Android Application Components in Settings prior to SMR Feb-2025 Release 1 allows local attackers to enable ADB.<br />The patch adds proper permission.<br /><br /><br /><strong><font size="4">SVE-2024-2264(CVE-2025-20907): Improper privilege management in Samsung Find</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 12, 13 14<br />Reported on: December 3, 2024<br />Disclosure status: Privately disclosed<br />Improper privilege management in Samsung Find prior to SMR Feb-2025 Release 1 allows local privileged attackers to disable Samsung Find.<br />The patch adds proper privilege management.<br /><br /><br /><em>Some SVE items included in the Samsung Android Security Update cannot be disclosed at this time.</em></font><div id="__endic_crx__"><div class="css-diqpy0"></div></div>
+		                	<br /><br /><br />
+		                	<strong><font size="4">Acknowledgements</font></strong><br />
+		                	<pre  style='font-family: "SamsungOne", Arial, sans-serif;margin-left:-10px'><font size="3">Dawuge of Shuffle Team: SVE-2024-2120, SVE-2024-2122
+localh0ster: SVE-2024-2229
+hsia.angsh: SVE-2024-2264</font></pre>
+		                	
+		        	 </div>
+		        </div>
+			
+            	<div id='11'></div>
+            	<div class="wrap_acc">
+            	<div class="acc_title" id="January"  data-a="11" data-b="January"><a href="javascript:;" title="Detail view open">SMR-JAN-2025</a></div>
+		                <div class="acc_sub">
+		                	<font size="3">Samsung Mobile is releasing a maintenance release for major flagship models as part of monthly Security Maintenance Release (SMR) process. This SMR package includes patches from Google and Samsung.<br /><br /><br /><font size="4">Google patches include patches up to Android Security Bulletin – January 2025 package. The Bulletin (January 2025) contains the following CVE items:</font><br /><br /><strong><font size="4">Critical</font></strong><br />CVE-2024-43096, CVE-2024-43770, CVE-2024-43771, CVE-2024-49747, CVE-2024-49748<br /><br /><strong><font size="4">High</font></strong><br />CVE-2024-43077, CVE-2024-43701, CVE-2024-33056, CVE-2024-33044, CVE-2024-43052, CVE-2024-49724, CVE-2024-49732, CVE-2024-49735, CVE-2024-49737, CVE-2024-49738, CVE-2024-49744, CVE-2024-49745, CVE-2024-49733, CVE-2024-49749, CVE-2024-34722, CVE-2024-34730, CVE-2024-43095, CVE-2024-43765, CVE-2024-49742, CVE-2024-49734, CVE-2024-43763, CVE-2024-49736<br /><br /><strong><font size="4">Moderate</font></strong><br />None<br /><br /><strong><font size="4">Already included in previous updates</font></strong><br />CVE-2024-20125<br /><br /><strong><font size="4">Not applicable to Samsung devices</font></strong><br />CVE-2024-43048, CVE-2024-33063<br /><br /><br /><i>※ Please see Android Security Bulletin for detailed information on Google patches.</i><br /><br /><br />Along with Google patches, Samsung Mobile provides 22 Samsung Vulnerabilities and Exposures (SVE) items described below, in order to improve our customer’s confidence on security of Samsung Mobile devices. Samsung security index (SSI), found in “Security software version”, SMR Jan-2025 Release 1 includes all patches from Samsung and Google. Some of the SVE items may not be included in this package, in case these items were already included in a previous maintenance release.<br /><br /><br /><strong><font size="4">SVE-2024-0274(CVE-2025-20881): Out-of-bounds write in libsthmbc.so</font></strong><br /><br />Severity: High<br />Affected versions: Android 12, 13, 14<br />Reported on: February 2, 2024<br />Disclosure status: Privately disclosed<br />Out-of-bounds write in accessing buffer storing the decoded video frames in libsthmbc.so prior to SMR Jan-2025 Release 1 allows local attackers to execute arbitrary code with privilege. User interaction is required for triggering this vulnerability.<br />The patch adds proper input validation.<br /><br /><br /><strong><font size="4">SVE-2024-0308(CVE-2025-20882): Out-of-bounds write in libsthmbc.so</font></strong><br /><br />Severity: High<br />Affected versions: Android 12, 13, 14<br />Reported on: February 7, 2024<br />Disclosure status: Privately disclosed<br />Out-of-bounds write in accessing uninitialized memory for svc1td in libsthmbc.so prior to SMR Jan-2025 Release 1 allows local attackers to execute arbitrary code with privilege. User interaction is required for triggering this vulnerability.<br />The patch adds proper input validation.<br /><br /><br /><strong><font size="4">SVE-2024-1217(CVE-2025-20883): Improper access control in SoundPicker</font></strong><br /><br />Severity: High<br />Affected versions: Android 12, 13, 14<br />Reported on: May 29, 2024<br />Disclosure status: Privately disclosed<br />Improper access control in SoundPicker prior to SMR Jan-2025 Release 1 allows physical attackers to access data across multiple user profiles.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2024-1527(CVE-2025-20884): Improper access control in Samsung Message</font></strong><br /><br />Severity: High<br />Affected versions: Android 12, 13, 14<br />Reported on: July 31, 2024<br />Disclosure status: Privately disclosed<br />Improper access control in Samsung Message prior to SMR Jan-2025 Release 1 allows physical attackers to access data across multiple user profiles.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2024-1828(CVE-2025-20885): Out-of-bounds write in softsim trustlet</font></strong><br /><br />Severity: High<br />Affected versions: Select Android 12, 13, 14 devices<br />Reported on: September 19, 2024<br />Disclosure status: Privately disclosed<br />Out-of-bounds write in softsim trustlet prior to SMR Jan-2025 Release 1 allows local privileged attackers to cause memory corruption.<br />The patch adds proper input validation.<br /><br /><br /><strong><font size="4">SVE-2024-1834(CVE-2025-20886): Inclusion of sensitive information in test code in softsim trustlet</font></strong><br /><br />Severity: Moderate<br />Affected versions: Select Android 12, 13, 14 devices<br />Reported on: September 19, 2024<br />Disclosure status: Privately disclosed<br />Inclusion of sensitive information in test code in softsim trustlet prior to SMR Jan-2025 Release 1 allows local privileged attackers to get test key.<br />The patch removes test code.<br /><br /><br /><strong><font size="4">SVE-2024-1875(CVE-2025-20893): Improper access control in NotificationManager</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 14<br />Reported on: September 25, 2024<br />Disclosure status: Privately disclosed<br />Improper access control in NotificationManager prior to SMR Jan-2025 Release 1 allows local attackers to change the configuration of notifications.<br />The patch adds proper access control.<br /><br /><br /><strong><font size="4">SVE-2024-2153(CVE-2025-20887): Out-of-bounds read in libsthmbc.so</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 12, 13, 14<br />Reported on: November 12, 2024<br />Disclosure status: Privately disclosed<br />Out-of-bounds read in accessing table used for svp8t in libsthmbc.so prior to SMR Jan-2025 Release 1 allows local attackers to read arbitrary memory. User interaction is required for triggering this vulnerability.<br />The patch adds proper input validation.<br /><br /><br /><strong><font size="4">SVE-2024-2154(CVE-2025-20888): Out-of-bounds write in libsthmbc.so</font></strong><br /><br />Severity: High<br />Affected versions: Android 12, 13, 14<br />Reported on: November 12, 2024<br />Disclosure status: Privately disclosed<br />Out-of-bounds write in handling the block size for smp4vtd in libsthmbc.so prior to SMR Jan-2025 Release 1 allows local attackers to execute arbitrary code with privilege. User interaction is required for triggering this vulnerability.<br />The patch adds proper input validation.<br /><br /><br /><strong><font size="4">SVE-2024-2156(CVE-2025-20889): Out-of-bounds read in libsthmbc.so</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 12, 13, 14<br />Reported on: November 12, 2024<br />Disclosure status: Privately disclosed<br />Out-of-bounds read in decoding malformed bitstream for smp4vtd in libsthmbc.so prior to SMR Jan-2025 Release 1 allows local attackers to read arbitrary memory. User interaction is required for triggering this vulnerability.<br />The patch adds proper input validation.<br /><br /><br /><strong><font size="4">SVE-2024-2157(CVE-2025-20890): Out-of-bounds write in libsthmbc.so</font></strong><br /><br />Severity: High<br />Affected versions: Android 12, 13, 14<br />Reported on: November 12, 2024<br />Disclosure status: Privately disclosed<br />Out-of-bounds write in decoding frame buffer in libsthmbc.so prior to SMR Jan-2025 Release 1 allows local attackers to execute arbitrary code with privilege. User interaction is required for triggering this vulnerability.<br />The patch adds proper input validation.<br /><br /><br /><strong><font size="4">SVE-2024-2158(CVE-2025-20891): Out-of-bounds read in libsthmbc.so</font></strong><br /><br />Severity: Moderate<br />Affected versions: Android 12, 13, 14<br />Reported on: November 12, 2024<br />Disclosure status: Privately disclosed<br />Out-of-bounds read in decoding malformed bitstream of video thumbnails in libsthmbc.so prior to SMR Jan-2025 Release 1 allows local attackers to read arbitrary memory. User interaction is required for triggering this vulnerability.<br />The patch removed deprecated implementation.<br /><br /><br /><strong><font size="4">SVE-2024-2171(CVE-2025-20892): Protection Mechanism Failure in bootloader</font></strong><br /><br />Severity: High<br />Affected versions: Select Android 13, 14 devices using MediaTek chipset<br />Reported on: November 14, 2024<br />Disclosure status: Privately disclosed<br />Protection Mechanism Failure in bootloader prior to SMR Jan-2025 Release 1 allows physical attackers to execute fastboot command. User interaction is required for triggering this vulnerability.<br />The patch enables Samsung bootloader feature.<br /><br /><br /><em>Some SVE items included in the Samsung Android Security Update cannot be disclosed at this time.</em><br /></font>
+		                	<br /><br /><br />
+		                	<strong><font size="4">Acknowledgements</font></strong><br />
+		                	<pre  style='font-family: "SamsungOne", Arial, sans-serif;margin-left:-10px'><font size="3">ycmint working at ADLab of VenusTech: SVE-2024-1217
+Sam of Honor Cyber Security Lab: SVE-2024-1527
+tdx: SVE-2024-1828, SVE-2024-1834
+hsia.angsh: SVE-2024-1875
+Andrea Toska: SVE-2024-2171</font></pre>
+		                	
+		        	 </div>
+		        </div>
+			
+            </div>
+            <!-- //list -->
+
+
+
+          </div>
+        </div>
+        <!-- //contents -->
+      </div>
+      <!-- //container -->
+</form>
+      <!-- footer -->
+      <footer id="footer">
+        <div class="in">
+          <div class="sitemap">
+            <p>SITE MAP</p>
+            <ul>
+              <li><a href="/workScope.smsb">Security Updates</a></li>
+              <li><a href="/securityReporting.smsb">Security Reporting</a></li>
+              <li><a href="/rewardsProgram.smsb">Rewards Program</a></li>
+              <li><a href="/securityPost.smsb">Security Post</a></li>
+            </ul>
+          </div>
+
+		 <div class="site_link">
+	<div class="dropdown"><button type="button" class="dropbtn_none btn_footer_cookie" title="Cookie Policy">Cookie Policy</button></div>
+	<div class="dropdown">
+  		<button onclick="myFunction()" class="dropbtn" title="Privacy Policy">Privacy Policy</button>
+  		<div id="myDropdown" class="dropdown-content">
+    		<a href="/privacy/global/privacy_notice.html" target="_blank" title="Global">Global</a>
+    		<a href="/privacy/us/privacy_notice_us.html" target="_blank" title="US">US</a>
+   			<a href="/privacy/eu/privacy_notice_eu.html" target="_blank" title="EU">EU</a>
+   			<a href="/privacy/latin/privacy_notice_latin.html" target="_blank" title="Latin America">Latin America</a>
+			<a href="/privacy/korea/privacy_notice_korea.html" target="_blank" title="Korea">Korea</a>
+			<a href="/privacy/brazil/privacy_notice_brazil.html" target="_blank" title="Brazil">Brazil</a>
+			<a href="/privacy/turkey/privacy_notice_turkey.html" target="_blank" title="Turkey">Turkey</a>
+			<a href="/privacy/vietnam/privacy_notice_vietnam.html" target="_blank" title="Vietnam">Vietnam</a>
+		</div>
+	</div>
+	<div class="dropdown"><button type="button" onclick="location.href='http://www.samsung.com'" class="dropbtn_none" title="Samsung.com site new window">Samsung.com</button></div>
+</div>
+		    <button class="wtop" type="button" title="Move the screen to the top">Top</button>
+		    <span class="copy">Copyright© 2017 SAMSUNG All Rights Reserved.</span>
+		  </div>
+      </footer>
+      <!-- //footer -->
+    </div>
+    <!-- //wrap -->
+    <form  method="post" name="menuMoveForm" id="menuMoveForm" action="/myRequest.smsr" >
+     <input type="hidden" id="timeZoneHour"    name="timeZoneHour"    value="0" title="timeZoneHour">
+     <input type="hidden" id="portalIssue"     name="portalIssue" value="0" title="portalIssue">
+     <input type="hidden" id="draftId"         name="draftId" value="0" title="draftId">
+    </form>
+    <form  method="post" name="androidUpdatesSearchForm" id="androidUpdatesSearchForm" action="/androidUpdatesSearch.smsb" >
+     <input type="hidden" id="androidSearchText"    name="androidSearchText"    value="" title="timeZoneHour">
+    </form>
+  </body>
+</html>
