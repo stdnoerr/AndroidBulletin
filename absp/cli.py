@@ -762,6 +762,105 @@ def clone_repos(ctx: click.Context, projects: tuple[str, ...], update: bool,
     click.echo(f"  done. cloned={cloned} fetched={fetched} failed={failed}  disk={final_disk/1e9:.2f}GB")
 
 
+# ---------------------------------------------------------------------------
+# clones — reproducibility manifest (scripts/clones.yaml)
+# ---------------------------------------------------------------------------
+
+_CLONES_MANIFEST = Path("scripts") / "clones.yaml"
+
+
+def _load_clones_manifest(path: Path = _CLONES_MANIFEST) -> dict:
+    import yaml
+    if not path.exists():
+        raise click.ClickException(f"clones manifest not found at {path}")
+    data = yaml.safe_load(path.read_text())
+    if not isinstance(data, dict) or "projects" not in data:
+        raise click.ClickException(f"{path}: missing top-level `projects:` list")
+    return data
+
+
+@cli.group()
+def clones() -> None:
+    """Manage the local AOSP clone corpus via scripts/clones.yaml."""
+
+
+@clones.command(name="manifest-sync")
+@click.option("--fetch", is_flag=True,
+              help="Also fetch updates for projects that are already cloned.")
+@click.option("--max-disk-gb", type=float, default=80.0, show_default=True)
+@click.option("--manifest", "manifest_path", type=click.Path(path_type=Path),
+              default=_CLONES_MANIFEST, show_default=True)
+@click.pass_context
+def clones_manifest_sync(ctx: click.Context, fetch: bool,
+                         max_disk_gb: float, manifest_path: Path) -> None:
+    """Materialise data/clones/ from the manifest. Idempotent."""
+    from absp.resolve import git_local
+    manifest = _load_clones_manifest(manifest_path)
+    projects = list(manifest["projects"])
+    click.echo(f"  manifest projects: {len(projects)}")
+    cloned, fetched, present, failed = 0, 0, 0, 0
+    for proj in projects:
+        if git_local.disk_usage() / 1e9 > max_disk_gb:
+            click.echo(f"  ABORT: disk usage exceeds cap {max_disk_gb}GB")
+            break
+        if git_local.is_cloned(proj):
+            present += 1
+            if fetch:
+                ok = git_local.fetch(proj)
+                fetched += int(ok)
+                if not ok:
+                    failed += 1
+                click.echo(f"  [{'fetch-ok' if ok else 'fetch-fail'}] {proj}")
+            continue
+        click.echo(f"  cloning {proj} ...")
+        ok = git_local.clone(proj)
+        cloned += int(ok)
+        if not ok:
+            failed += 1
+        click.echo(f"  [{'clone-ok' if ok else 'clone-fail'}] {proj}")
+    final = git_local.disk_usage()
+    click.echo(f"  done. present={present} cloned={cloned} fetched={fetched} "
+               f"failed={failed}  disk={final/1e9:.2f}GB")
+
+
+@clones.command(name="manifest-list")
+@click.option("--manifest", "manifest_path", type=click.Path(path_type=Path),
+              default=_CLONES_MANIFEST, show_default=True)
+def clones_manifest_list(manifest_path: Path) -> None:
+    """Show per-project clone status against the manifest."""
+    from absp.resolve import git_local
+    manifest = _load_clones_manifest(manifest_path)
+    projects = list(manifest["projects"])
+    on_disk = sum(1 for p in projects if git_local.is_cloned(p))
+    click.echo(f"manifest: {len(projects)} projects, {on_disk} on disk\n")
+    for p in projects:
+        mark = "OK " if git_local.is_cloned(p) else "MISS"
+        click.echo(f"  [{mark}] {p}")
+
+
+@clones.command(name="manifest-add")
+@click.argument("project")
+@click.option("--manifest", "manifest_path", type=click.Path(path_type=Path),
+              default=_CLONES_MANIFEST, show_default=True)
+def clones_manifest_add(project: str, manifest_path: Path) -> None:
+    """Append PROJECT to the manifest in sorted order, preserving format."""
+    import yaml
+    manifest = _load_clones_manifest(manifest_path)
+    if project in manifest["projects"]:
+        click.echo(f"already in manifest: {project}")
+        return
+    text = manifest_path.read_text()
+    lines = text.splitlines(keepends=True)
+    # Find the "projects:" line, then re-emit the section sorted with the new
+    # entry inserted. Preserves all comments above the projects: section.
+    pidx = next(i for i, ln in enumerate(lines) if ln.strip() == "projects:")
+    head = "".join(lines[: pidx + 1])
+    projects = sorted(set(manifest["projects"]) | {project})
+    body = "".join(f"  - {p}\n" for p in projects)
+    manifest_path.write_text(head + body)
+    click.echo(f"added: {project}  (manifest now has {len(projects)} projects)")
+
+
 @cli.command()
 @click.pass_context
 def doctor(ctx: click.Context) -> None:

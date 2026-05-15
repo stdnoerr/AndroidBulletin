@@ -1,0 +1,50 @@
+# Reproducibility manifest for the local AOSP clone corpus.
+#
+# absp/resolve/git_local.py uses bare + --filter=blob:none mirrors of AOSP
+# projects under data/clones/ for `Bug:`-trailer search against the AOSP
+# fix-finder. The clones themselves are gitignored (4-6 GB total); this file
+# is the in-git source of truth for *which* projects make up the corpus.
+#
+# A teammate cloning this repo runs:
+#   absp clones manifest-sync
+# and gets the same 27 mirrors materialised under data/clones/.
+#
+# Project paths are upstream AOSP paths (Gerrit project namespace), prefixed
+# with the Gitiles base https://android.googlesource.com. We do NOT pin SHAs:
+# the fix-finder needs HEAD (and security-tag refs) of every project — pinning
+# would create churn every time a new bulletin lands.
+#
+# Add a new project: run `absp clones manifest-add <project>` after first
+# clone; that helper preserves alphabetical order and trailing newline.
+
+schema_version: 1
+gitiles_base: https://android.googlesource.com
+
+projects:
+  - kernel/common
+  - platform/art
+  - platform/external/dng_sdk
+  - platform/external/libavc
+  - platform/external/libhevc
+  - platform/external/libopenapv
+  - platform/external/libvpx
+  - platform/external/rust/crabbyavif
+  - platform/external/skia
+  - platform/frameworks/av
+  - platform/frameworks/base
+  - platform/frameworks/native
+  - platform/frameworks/opt/telephony
+  - platform/packages/apps/Camera2
+  - platform/packages/apps/DocumentsUI
+  - platform/packages/apps/ManagedProvisioning
+  - platform/packages/apps/Settings
+  - platform/packages/modules/Bluetooth
+  - platform/packages/modules/IntentResolver
+  - platform/packages/modules/Permission
+  - platform/packages/modules/Profiling
+  - platform/packages/modules/Wifi
+  - platform/packages/providers/DownloadProvider
+  - platform/packages/providers/MediaProvider
+  - platform/packages/services/Mms
+  - platform/packages/services/Telecomm
+  - platform/packages/services/Telephony
