@@ -120,13 +120,18 @@ module Q1AFlow = TaintTracking::Global<Q1AConfig>;
 /**
  * Holds if `m` is a ContentProvider open* override AND the catalog records
  * a `content_provider_open_file` row on its (file, line).
+ *
+ * Tolerates a 5-line window above the method signature because the PR3
+ * sweep emits the start line of the matched span — for openFile rules
+ * that's frequently the `@Override` annotation line, one above CodeQL's
+ * `Method.getStartLine()` (which always reports the signature line).
  */
 predicate isCpOpenOverrideWithCatalogRow(Method m) {
   isContentProviderOpenOverride(m) and
   exists(string f, int ln |
     catalogSink(f, ln, "content_provider_open_file", _, _, _) and
     m.getFile().getRelativePath() = f and
-    m.getLocation().getStartLine() <= ln and
+    m.getLocation().getStartLine() - 5 <= ln and
     ln <= m.getBody().getLocation().getEndLine()
   )
 }

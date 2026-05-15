@@ -92,12 +92,17 @@ predicate enclosesCatalogSink(Method m) {
 /**
  * Holds if `m` is the enclosing method of a catalog row whose
  * `binder_stub_reaches_sink` summary exists for it.
+ *
+ * Tolerates a small window above the method signature line because the PR3
+ * sweep occasionally emits the line of a preceding @Override annotation
+ * instead of the signature line. CodeQL's `Method.getStartLine()` returns
+ * the signature line; the catalog may sit a few lines higher.
  */
 predicate hasBinderStubSummaryRow(Method m) {
   exists(string f, int ln |
     catalogSink(f, ln, "binder_stub_reaches_sink", _, _, _) and
     m.getFile().getRelativePath() = f and
-    m.getLocation().getStartLine() <= ln and
+    m.getLocation().getStartLine() - 5 <= ln and
     ln <= m.getBody().getLocation().getEndLine()
   )
 }

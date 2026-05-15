@@ -6,6 +6,18 @@ Java extraction needs JDK 17 or 21 — the system JDK on Arch is currently
 
 Usage from CLI:
     absp codeql build --aosp-path data/aosp --aosp-tag android-16.0.0_r4
+
+IMPORTANT — full-tree requirement:
+    `--aosp-path` MUST point at a full AOSP source tree containing
+    frameworks/base + every relevant packages/ subtree. A per-project
+    source root (e.g. just `data/aosp/packages/providers/MediaProvider`)
+    will NOT work for Q1..Q6: CodeQL can't resolve `*.Stub` or
+    `ContentProvider` supertypes without `frameworks/base` in scope,
+    so `AttackSurface::isExposed` silently returns empty and every
+    query produces 0 hits.
+
+    For per-CVE validation DBs, this means building a full AOSP tree at
+    each (parent_sha, fix_sha) — see absp.codeql.validate.
 """
 from __future__ import annotations
 

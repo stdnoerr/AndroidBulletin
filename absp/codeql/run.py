@@ -53,6 +53,30 @@ def _codeql_bin() -> str:
     raise RuntimeError("codeql CLI not found")
 
 
+def _clear_stale_db_locks(db_path: Path) -> None:
+    """Clean leftover lock files from a prior analyze that was SIGKILL'd.
+
+    CodeQL's IMB disk cache (db-java/.../cache/.lock) and the database's
+    locks/ dir survive a hard kill, leading to "cache directory is
+    already locked by another running process" on the next analyze.
+    Removing the lockfiles before invocation makes retries idempotent.
+    """
+    candidates = [
+        db_path / "locks",
+        db_path / "db-java" / "default" / "cache" / ".lock",
+    ]
+    for p in candidates:
+        if not p.exists():
+            continue
+        try:
+            if p.is_dir():
+                shutil.rmtree(p, ignore_errors=True)
+            else:
+                p.unlink()
+        except OSError as e:
+            log.debug("failed to clear %s: %s", p, e)
+
+
 def run_query(
     db_path: Path,
     query_id: str,
@@ -61,7 +85,11 @@ def run_query(
     timeout: int = 5400,
 ) -> tuple[Path, int, float]:
     """Invoke `codeql database analyze` for ONE query. Returns SARIF path,
-    raw result count, elapsed seconds."""
+    raw result count, elapsed seconds.
+
+    Clears stale lock files before invocation; the previous run's SIGKILL
+    can otherwise mask itself as "cache directory is already locked."
+    """
     import time
     ql_file = _QUERY_FILES.get(query_id)
     if ql_file is None or not ql_file.exists():
@@ -69,6 +97,8 @@ def run_query(
     if sarif_out is None:
         sarif_out = Path(tempfile.mkdtemp(prefix="absp-codeql-")) / f"{query_id}.sarif"
     sarif_out.parent.mkdir(parents=True, exist_ok=True)
+
+    _clear_stale_db_locks(db_path)
 
     cmd = [
         _codeql_bin(), "database", "analyze", str(db_path),
@@ -79,12 +109,16 @@ def run_query(
     ]
     log.info("running: %s", " ".join(cmd))
     t0 = time.monotonic()
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    finally:
+        # Belt-and-braces: even on TimeoutExpired, leave the DB in a state
+        # ready for re-analyze.
+        _clear_stale_db_locks(db_path)
     elapsed = time.monotonic() - t0
     if proc.returncode != 0:
         log.warning("codeql analyze exit=%d: %s", proc.returncode,
                     proc.stderr.strip()[-1000:])
-        # Still try to parse — some queries write partial SARIF on errors.
 
     n_raw = 0
     if sarif_out.exists():

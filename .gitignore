@@ -13,8 +13,13 @@ data/poc_workspace/
 data/aosp/
 data/clones/
 data/codeql/
+data/calibration_scratch/
 data/query_validation_*.md
 data/*.log
+
+# Generated transient — wildcard data extension lives only during a validate
+# run; absp.codeql.validate writes + removes it. Don't track.
+absp/codeql/extensions/validation_wildcard.model.yml
 data/head_to_head_*.json
 data/head_to_head_*.md
 reports/
