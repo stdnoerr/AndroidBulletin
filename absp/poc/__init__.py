@@ -33,12 +33,11 @@ from absp.poc.schema import (
 
 # In-model query IDs. Update when a new template lands.
 #  P1..P6 / E3  — corpus-derived R1/R2 queries (template: path_injection_v1)
-#  Q1..Q6       — PR4 sink-scoped queries; Q1/Q2 reuse path_injection_v1,
-#                 Q3..Q6 need PR7 templates but pass the gate now so PR4 can
-#                 emit candidates.
+#  Q1, Q4..Q6   — PR4 sink-scoped queries (4 only; Q2/Q3 reserved-unused
+#                 because Q1 widened to absorb their bug class).
 IN_MODEL_PIDS: frozenset[str] = frozenset({
     "P1", "P2", "P3", "P4", "P5", "P6", "E3",
-    "Q1", "Q2", "Q3", "Q4", "Q5", "Q6",
+    "Q1", "Q4", "Q5", "Q6",
 })
 
 
@@ -58,10 +57,8 @@ _SLUG_TO_PID = {
     "bal-guard-missing":              "P12",
     # PR4 sink-scoped queries — slug form lives in absp/codeql/__init__.py
     # under QUERY_SLUGS; mirrored here for the same self-containedness reason.
-    "path-injection-new-file":        "Q1",
-    "path-injection-nio":             "Q2",
-    "content-provider-open-file":     "Q3",
-    "identity-clear-no-gate":         "Q4",
+    "path-injection":                 "Q1",
+    "clear-identity-no-auth":         "Q4",
     "stub-no-perm-check":             "Q5",
     "cross-user-id-to-path":          "Q6",
 }
@@ -80,7 +77,9 @@ def normalize_query_id(query_id: str) -> str | None:
     if not query_id:
         return None
     qid = query_id.strip()
-    # Direct PID/QID form: P1..P12, E1..E6, Q1..Q6
+    # Direct PID/QID form: P1..P12, E1..E6 (PoC corpus), Q1/Q4/Q5/Q6 (PR4).
+    # Q2/Q3 are reserved-unused but normalize_query_id still recognizes them
+    # so future bug classes that claim those IDs round-trip cleanly.
     if re.fullmatch(r"[PEQ]\d{1,2}", qid):
         return qid
     # Lowercase slug form

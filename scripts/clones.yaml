@@ -42,9 +42,11 @@ projects:
   - platform/packages/modules/IntentResolver
   - platform/packages/modules/Permission
   - platform/packages/modules/Profiling
+  - platform/packages/modules/RemoteKeyProvisioning
   - platform/packages/modules/Wifi
   - platform/packages/providers/DownloadProvider
   - platform/packages/providers/MediaProvider
+  - platform/packages/providers/TelephonyProvider
   - platform/packages/services/Mms
   - platform/packages/services/Telecomm
   - platform/packages/services/Telephony

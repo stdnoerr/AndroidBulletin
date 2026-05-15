@@ -72,8 +72,6 @@ def test_render_markdown_summarises_recall_and_clean():
                                 pre_fix_hits=2, pre_fix_hit_at_sink=True,
                                 post_fix_hits=1, post_fix_hit_at_sink=True),
         ],
-        "Q2": [],
-        "Q3": [],
         "Q4": [],
         "Q5": [],
         "Q6": [],
@@ -81,37 +79,38 @@ def test_render_markdown_summarises_recall_and_clean():
     md = _render_markdown(results, Path("scripts/codeql_litmus.yml"))
     # Q1: 2 CVEs, 2 recall hits, 1 post-fix-clean
     assert "| Q1 | 2 | 2 | 1 | 0 |" in md
-    # Q2: empty -> 0 CVEs, 0 hits
-    assert "| Q2 | 0 | 0 | 0 | 0 |" in md
+    # Q4 (and any empty bucket): 0 CVEs / 0 hits
+    assert "| Q4 | 0 | 0 | 0 | 0 |" in md
+    # Q2/Q3 are reserved-unused — should NOT appear in the report at all.
+    assert "| Q2 |" not in md
+    assert "| Q3 |" not in md
     # Per-CVE table for Q1
     assert "CVE-2024-43093" in md
 
 
 def test_validate_one_with_mocked_internals(tmp_path):
-    """validate_one mocked: build_database + run_query + parse_sarif return
+    """validate_one mocked: build_db + run_query_on_db + parse_sarif return
     known values; assert pre/post-fix classification is correct."""
     cve = CalibrationCVE(
         cve="CVE-2024-43093",
         project="platform/frameworks/base",
         fix_sha="a" * 40,
         parent_sha="b" * 40,
-        sink_file="frameworks-base/X.java",
+        sink_file="X.java",
         sink_line=100,
     )
     workspace = tmp_path / "ws"
 
     with patch("absp.codeql.validate._checkout_into", return_value=True), \
-         patch("absp.codeql.validate.build_database") as mb, \
-         patch("absp.codeql.validate.run_query") as rq, \
+         patch("absp.codeql.validate._build_db", return_value=True), \
+         patch("absp.codeql.validate._run_query_on_db", return_value=1), \
          patch("absp.codeql.validate.parse_sarif") as ps:
-        mb.return_value = MagicMock(db_path=Path("/db"), exit_code=0)
-        rq.return_value = (Path("/sarif"), 1, 0.5)
-        # First parse_sarif call -> pre-fix has hit at sink. Second -> post
-        # has no hit at sink.
         from absp.codeql.run import SarifFinding
+        # First parse_sarif call (pre-fix hit-at-sink check) -> hit at sink.
+        # Second (post-fix hit-at-sink) -> no hit at sink.
         ps.side_effect = [
             [SarifFinding(query_id="Q1", rule_id="r",
-                          file="frameworks-base/X.java", line=100,
+                          file="services/X.java", line=100,
                           end_line=100, message="hit")],
             [],  # post-fix clean
         ]
@@ -119,3 +118,46 @@ def test_validate_one_with_mocked_internals(tmp_path):
         assert res.pre_fix_hit_at_sink is True
         assert res.post_fix_hit_at_sink is False
         assert res.error is None
+
+
+def test_validate_one_q1b_delegation_case(tmp_path):
+    """Q1.b delegation case: pre-fix SARIF reports a hit in the SAME file
+    as sink_file (the override declarer), even though the actual `new File`
+    lives in a same-class helper. Validate that the path-suffix match
+    (endswith) handles this."""
+    cve = CalibrationCVE(
+        cve="CVE-2023-40127",
+        project="platform/packages/providers/MediaProvider",
+        fix_sha="c" * 40,
+        parent_sha="d" * 40,
+        sink_file="src/com/android/providers/media/MediaProvider.java",
+        sink_line=0,  # TBD; endswith match should still fire
+        variant="Q1.b",
+    )
+    workspace = tmp_path / "ws"
+    with patch("absp.codeql.validate._checkout_into", return_value=True), \
+         patch("absp.codeql.validate._build_db", return_value=True), \
+         patch("absp.codeql.validate._run_query_on_db", return_value=1), \
+         patch("absp.codeql.validate.parse_sarif") as ps:
+        from absp.codeql.run import SarifFinding
+        ps.side_effect = [
+            [SarifFinding(query_id="Q1", rule_id="r",
+                          file="src/com/android/providers/media/MediaProvider.java",
+                          line=12345, end_line=12345, message="hit Q1.b")],
+            [],
+        ]
+        res = validate_one(cve, "Q1", workspace=workspace)
+        assert res.pre_fix_hit_at_sink is True
+
+
+def test_validate_one_held_out_propagates(tmp_path):
+    cve = CalibrationCVE(
+        cve="CVE-X", project="p", fix_sha="x"*40, parent_sha="y"*40,
+        sink_file="f.java", sink_line=0, held_out=True,
+    )
+    with patch("absp.codeql.validate._checkout_into", return_value=True), \
+         patch("absp.codeql.validate._build_db", return_value=True), \
+         patch("absp.codeql.validate._run_query_on_db", return_value=0), \
+         patch("absp.codeql.validate.parse_sarif", return_value=[]):
+        res = validate_one(cve, "Q1", workspace=tmp_path)
+        assert res.held_out is True

@@ -1181,15 +1181,21 @@ def codeql_run(ctx: click.Context, query_id: str, aosp_tag: str,
               type=click.Path(path_type=Path),
               default=Path("scripts") / "codeql_litmus.yml",
               show_default=True)
+@click.option("--corpus", "corpus", default="calibration",
+              type=click.Choice(["calibration", "heldout", "all"]),
+              show_default=True,
+              help="Which slice of the manifest to validate against.")
 @click.option("--query", "query_id", default="all",
-              help="Q1|Q2|Q3|Q4|Q5|Q6|all")
-def codeql_validate(manifest_path: Path, query_id: str) -> None:
-    """Run validate cycle against the calibration manifest. Heavy: builds
-    pre+post-fix DBs per CVE."""
+              help="Q1|Q4|Q5|Q6|all (Q2/Q3 reserved-unused).")
+def codeql_validate(manifest_path: Path, corpus: str, query_id: str) -> None:
+    """Run the validate cycle. Builds pre+post-fix DBs per CVE — heavy."""
     from absp.codeql import QUERY_IDS
     from absp.codeql import validate as cq_val
     queries = list(QUERY_IDS) if query_id == "all" else [query_id]
-    out = cq_val.validate_all(manifest_path, queries=queries)
+    bad = [q for q in queries if q not in QUERY_IDS]
+    if bad:
+        raise click.BadParameter(f"unknown / reserved query id(s): {bad}")
+    out = cq_val.validate_all(manifest_path, corpus=corpus, queries=queries)
     click.echo(f"validation report -> {out}")
 
 

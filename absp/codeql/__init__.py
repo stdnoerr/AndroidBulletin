@@ -31,16 +31,18 @@ SINKS_MODEL_YML = EXTENSIONS_DIR / "sinks.model.yml"
 # Path under data/ where built DBs live.
 DB_ROOT = Path("data") / "codeql"
 
-# The six query IDs PR4 introduces. Used by the run + validate orchestrators
-# and by absp/poc/__init__.py's IN_MODEL_PIDS expansion.
-QUERY_IDS = ("Q1", "Q2", "Q3", "Q4", "Q5", "Q6")
+# The four query IDs PR4 ships. Q2 and Q3 are reserved-unused — historical
+# corpus fixes for NIO Paths.get/Path.resolve (Q2) and ContentProvider#openFile
+# (Q3) converge on the same gate set as Q1's, so Q1 was widened to cover both
+# instead of splitting the bug class. Q2/Q3 IDs may be claimed by future
+# bug classes that don't fit Q1's shape.
+QUERY_IDS = ("Q1", "Q4", "Q5", "Q6")
+RESERVED_QUERY_IDS = ("Q2", "Q3")
 
 # Slug -> code mapping, for normalize_query_id round-tripping.
 QUERY_SLUGS = {
-    "path-injection-new-file":     "Q1",
-    "path-injection-nio":          "Q2",
-    "content-provider-open-file":  "Q3",
-    "identity-clear-no-gate":      "Q4",
+    "path-injection":              "Q1",
+    "clear-identity-no-auth":      "Q4",
     "stub-no-perm-check":          "Q5",
     "cross-user-id-to-path":       "Q6",
 }

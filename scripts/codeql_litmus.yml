@@ -1,51 +1,213 @@
 # PR4 calibration manifest — drives `absp codeql validate`.
 #
-# Each Qn maps to a list of historical CVEs that the query MUST catch in
-# their pre-fix state and MUST NOT catch in their post-fix state. The
-# protocol (PR4 spec, non-negotiable):
+# Each Qn maps to a list of historical CVEs whose fix added the exact gate
+# the query checks for. Per the protocol, the implementing agent uses the
+# *calibration* set (held_out: false) to draft the query, then `validate`
+# runs over BOTH calibration and held-out (held_out: true) CVEs.
 #
-#   1. >=3 CVEs per query, hand-picked by the maintainer.
-#   2. The fix must add the gate the query checks for.
-#   3. The buggy sink must match the query's sink category.
-#
-# Until PR6 maintainer picks land, this file is mostly placeholders.
+# Acceptance:
+#   - Pre-fix DBs: 100 % recall per Qn on calibration set (no miss).
+#   - Post-fix DBs: 100 % clean per Qn on calibration set (no FP).
+#   - Held-out: 100 % recall + 100 % clean. This is the over-fit gate.
 #
 # Field reference:
 #   cve         — CVE-YYYY-NNNNN
-#   project     — AOSP project path (platform/frameworks/base, ...)
+#   project     — AOSP project path
 #   fix_sha     — full 40-char SHA of the fix commit
-#   parent_sha  — full 40-char SHA of fix_sha's parent (pre-fix state)
-#   sink_file   — AOSP-root-relative path that contained the buggy sink
-#   sink_line   — line number of the buggy sink in the pre-fix state
+#   parent_sha  — full 40-char SHA of fix_sha^ (pre-fix state)
+#   sink_file   — path the buggy sink lived in (DB-source-root-relative;
+#                 may need a `frameworks-base/`-style prefix at lookup)
+#   sink_line   — 1-based line in the pre-fix state. 0 means "TBD, locate
+#                 the buggy site in the parent SHA before validation".
+#   held_out    — true => excluded from calibration drafting, used as the
+#                 over-fit detector at validate time.
 
 schema_version: 1
 
 queries:
 
   Q1:
-    # Real anchor (CVE-2024-43093, ExternalStorageProvider path traversal).
-    # The R1 hunt finding F1 (PackageInstallerSession.requestChecksums) is
-    # *unmapped* to a public CVE so cannot be used for post-fix-clean
-    # validation; it's a smoke-test target, not a calibration entry.
-    - cve: CVE-2024-43093
+    # Q1.a — TelephonyProvider new File() path traversal.
+    - cve: CVE-2025-48609
+      project: platform/packages/providers/TelephonyProvider
+      fix_sha: 37babc702849821595634b6ecfda6f04404e2cf1
+      parent_sha: b746776f3b77c369c69e62a857e63dad5eeeccab
+      sink_file: src/com/android/providers/telephony/MmsProvider.java
+      sink_line: 0
+      gate_added: canonicalize + startsWith
+      variant: Q1.a
+      held_out: false
+
+    - cve: CVE-2023-21268
+      project: platform/packages/providers/TelephonyProvider
+      fix_sha: ca4c9a19635119d95900793e7a41b820cd1d94d9
+      parent_sha: 64d5bddce84ecae1648949ba2faed1950919db4d
+      sink_file: src/com/android/providers/telephony/MmsProvider.java
+      sink_line: 0
+      gate_added: canonicalize + startsWith
+      variant: Q1.a
+      held_out: false
+
+    # Q1.b — MediaProvider openFile → helper → new File()
+    - cve: CVE-2023-40127
+      project: platform/packages/providers/MediaProvider
+      fix_sha: 747431250612507e8289ae8eb1a56303e79ab678
+      parent_sha: cc2831749822e3f722daccf245f98ce6cada94fb
+      sink_file: src/com/android/providers/media/MediaProvider.java
+      sink_line: 0
+      gate_added: canonicalize
+      variant: Q1.b
+      held_out: false
+
+    - cve: CVE-2023-35670
+      project: platform/packages/providers/MediaProvider
+      fix_sha: db3c69afcb0a45c8aa2f333fcde36217889899fe
+      parent_sha: 23d156ed1bed6d2c2b325f0be540d0afca510c49
+      sink_file: src/com/android/providers/media/util/FileUtils.java
+      sink_line: 0
+      gate_added: canonicalize + throw-illeg
+      variant: Q1.b
+      held_out: false
+
+    # Held-out — the over-fit detector for Q1.
+    - cve: CVE-2023-21093
+      project: platform/packages/providers/MediaProvider
+      fix_sha: 8e3c6bd122b2e42fd4a35659438060caa5448784
+      parent_sha: 3bef50e008e03227e5b0f5e414d34d391f41ac22
+      sink_file: src/com/android/providers/media/util/FileUtils.java
+      sink_line: 0
+      gate_added: canonicalize
+      variant: Q1.b
+      held_out: true
+
+  Q4:
+    - cve: CVE-2025-48560
       project: platform/frameworks/base
-      fix_sha: 7f83c671626f9bf993581f4598c22482d87cba10
-      parent_sha: 40531eeec22b596f46a8bb46dcc4a6faef7eb543
-      sink_file: packages/ExternalStorageProvider/src/com/android/externalstorage/ExternalStorageProvider.java
-      sink_line: 0   # TBD — locate the buggy new File() in the parent SHA
-    # TBD by maintainer (PR6): two more Q1 calibration CVEs.
+      fix_sha: ff8b0d46a53a8317b68f534ace4e43ee5b1538b3
+      parent_sha: 0da1ac9dda567d507bf31d79ec2df68964d3afe9
+      sink_file: services/accessibility/java/com/android/server/accessibility/AbstractAccessibilityServiceConnection.java
+      sink_line: 0
+      gate_added: perm-check
+      held_out: false
 
-  Q2: []  # NIO path-traversal CVEs are rare in the corpus; query marked speculative.
+    - cve: CVE-2025-0097
+      project: platform/frameworks/base
+      fix_sha: a4a8fca641b0671a8c1d2bb3857dc5fc40d01704
+      parent_sha: 7946586c33503bc383403faec48ffcea39e365ac
+      sink_file: services/core/java/com/android/server/wm/EmbeddedWindowController.java
+      sink_line: 0
+      gate_added: uid-call + throw-secex
+      held_out: false
 
-  Q3:
-    # TBD by maintainer (PR6):
-    # - >=1 MediaProvider URI-traversal CVE
-    # - >=1 DocumentsProvider CVE
+    - cve: CVE-2024-31319
+      project: platform/frameworks/base
+      fix_sha: 3cc021bf608fa813a9a40932028fdde2b12a2d5e
+      parent_sha: de4998f0e64683e4681d1f85ff28bc430b2d4ec2
+      sink_file: services/core/java/com/android/server/notification/NotificationManagerService.java
+      sink_line: 0
+      gate_added: uid-call (URI perm verify)
+      held_out: false
 
-  Q4: []  # TBD by maintainer (PR6): >=3 clearCallingIdentity-without-auth CVEs.
+    - cve: CVE-2023-21266
+      project: platform/frameworks/base
+      fix_sha: fa94ce5c7738e449cb6bd68c77af4858018e49e0
+      parent_sha: ce040d5f557f9ae239346e8611c1f7f44410546c
+      sink_file: core/java/android/app/ActivityManager.java
+      sink_line: 0
+      gate_added: perm-check + uid-call
+      held_out: false
+
+    # Held-out — over-fit detector for Q4.
+    - cve: CVE-2023-40081
+      project: platform/frameworks/base
+      fix_sha: 6fab80f141163de4d0008f7cd081cfc4917c3c68
+      parent_sha: 1857ee3fd7e7386c09ced900538f02909726427e
+      sink_file: services/core/java/com/android/server/uri/UriGrantsManagerService.java
+      sink_line: 0
+      gate_added: uid-call (URI grants)
+      held_out: true
 
   Q5:
-    # TBD by maintainer (PR6): >=3 missing-permission-check CVEs. The
-    # bulletin corpus has many — easy pick.
+    - cve: CVE-2024-40659
+      project: platform/packages/modules/RemoteKeyProvisioning
+      fix_sha: c65dce4c6d8d54e47dce79a56e29e2223a2354e6
+      parent_sha: bdfc7594b1314d01e8b8072f2318fb1c78b96008
+      sink_file: app/src/com/android/rkpdapp/service/RemoteProvisioningService.java
+      sink_line: 0
+      gate_added: uid-call
+      held_out: false
 
-  Q6: []  # TBD by maintainer (PR6): >=3 cross-user EoP CVEs.
+    - cve: CVE-2024-34738
+      project: platform/frameworks/base
+      fix_sha: 21d764807b3dcd402d63e2b4c9fbae1c9965400a
+      parent_sha: 688e5c3012eb0a4ea88361588cf5026c10e4a42c
+      sink_file: core/java/android/app/AppOpInfo.java
+      sink_line: 0
+      gate_added: perm-check + uid-call + throw-secex
+      held_out: false
+
+    - cve: CVE-2023-21103
+      project: platform/packages/services/Telecomm
+      fix_sha: 77e56baaab063bac6374e0ebe4f3941b91a1ae71
+      parent_sha: 794e455481892f838e79b61246d5af039af88f53
+      sink_file: src/com/android/server/telecom/PhoneAccountRegistrar.java
+      sink_line: 0
+      gate_added: uid-call + throw-illeg
+      held_out: false
+
+    - cve: CVE-2022-20455
+      project: platform/frameworks/base
+      fix_sha: 22f33c562a6413bdfd298c0b332ff88e5895cd54
+      parent_sha: d59967ad9e0bfbf8aeb9449c0c3ac06ec0b7acaa
+      sink_file: services/core/java/com/android/server/notification/NotificationManagerService.java
+      sink_line: 0
+      gate_added: uid-call
+      held_out: false
+
+    # Held-out — over-fit detector for Q5.
+    - cve: CVE-2024-0038
+      project: platform/frameworks/base
+      fix_sha: 3e88d987235f5a2acd50a9b6bad78dbbf39cb079
+      parent_sha: a8fb9fe93efdebc4145e00934f42c91742f328de
+      sink_file: core/java/android/app/UiAutomationConnection.java
+      sink_line: 0
+      gate_added: perm-enforce
+      held_out: true
+
+  Q6:
+    - cve: CVE-2025-48585
+      project: platform/packages/modules/Profiling
+      fix_sha: 1215317dfc1d88a4b5ea47185fb8f10afd1f78b0
+      parent_sha: d8120dc528620125bcec2e22106dd44177e86c14
+      sink_file: service/java/com/android/os/profiling/ProfilingService.java
+      sink_line: 0
+      gate_added: uid-call + throw-secex (caller-pkg verify)
+      held_out: false
+
+    - cve: CVE-2024-49740
+      project: platform/packages/services/Telephony
+      fix_sha: b1ab472f0f56146387d3822318394cb2525ad34c
+      parent_sha: 6724dc90194d16cf37f819f394490f0a49c95ec8
+      sink_file: src/com/android/phone/PhoneInterfaceManager.java
+      sink_line: 0
+      gate_added: callerIsDefaultDialer check
+      held_out: false
+
+    - cve: CVE-2024-31326
+      project: platform/frameworks/base
+      fix_sha: f1eb8e719dfbe15a38d40af0a73ead207eba9389
+      parent_sha: 736462a777d0a0e1258bd7ab80d6e352ef797669
+      sink_file: services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java
+      sink_line: 0
+      gate_added: DPM cross-profile enforce
+      held_out: false
+
+    # Held-out — over-fit detector for Q6.
+    - cve: CVE-2024-0025
+      project: platform/frameworks/base
+      fix_sha: d49662560e366dbf69bf7d59d00e73905d03e6d5
+      parent_sha: b9323252fabf72e726b8ed41c11a7d205a82cf6e
+      sink_file: services/core/java/com/android/server/am/ActivityManagerService.java
+      sink_line: 0
+      gate_added: uid-call (kill caller's own only)
+      held_out: true

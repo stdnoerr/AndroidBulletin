@@ -41,6 +41,13 @@ extensible predicate catalogSink(
  * Holds if `e` is a catalog row of the given sink type. The match is on
  * (file, line) — CodeQL's Location uses 1-based lines, which matches the
  * sweep's emit format.
+ *
+ * Validation mode: a wildcard tuple with file="*", lineno=0 disables the
+ * (file, line) narrowing for the given sinkType — every AST-shape sink of
+ * that type becomes a catalog hit. `absp codeql validate` injects these
+ * tuples via a temporary data-extension YAML so the queries can run
+ * usefully against pre-fix DBs whose line numbers don't match the
+ * production catalog.
  */
 predicate isCatalogRowOfType(Expr e, string sinkType) {
   exists(string f, int ln |
@@ -48,6 +55,8 @@ predicate isCatalogRowOfType(Expr e, string sinkType) {
     e.getFile().getRelativePath() = f and
     e.getLocation().getStartLine() = ln
   )
+  or
+  catalogSink("*", 0, sinkType, _, _, _)
 }
 
 /**

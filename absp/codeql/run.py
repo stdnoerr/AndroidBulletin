@@ -27,11 +27,10 @@ from absp.db import store
 log = logging.getLogger(__name__)
 
 
-# Map filename slug -> query_id
+# Map query_id -> .ql file path. Q2/Q3 are reserved-unused — see
+# absp/codeql/__init__.py::RESERVED_QUERY_IDS for why.
 _QUERY_FILES = {
-    "Q1": QUERIES_DIR / "Q1_path_injection_new_file.ql",
-    "Q2": QUERIES_DIR / "Q2_path_injection_nio.ql",
-    "Q3": QUERIES_DIR / "Q3_content_provider_open_file.ql",
+    "Q1": QUERIES_DIR / "Q1_path_injection.ql",
     "Q4": QUERIES_DIR / "Q4_identity_clear_no_gate.ql",
     "Q5": QUERIES_DIR / "Q5_stub_no_perm_check.ql",
     "Q6": QUERIES_DIR / "Q6_cross_user_id_to_path.ql",
@@ -59,7 +58,7 @@ def run_query(
     query_id: str,
     *,
     sarif_out: Path | None = None,
-    timeout: int = 2700,
+    timeout: int = 5400,
 ) -> tuple[Path, int, float]:
     """Invoke `codeql database analyze` for ONE query. Returns SARIF path,
     raw result count, elapsed seconds."""
