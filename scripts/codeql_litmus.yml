@@ -1,0 +1,51 @@
+# PR4 calibration manifest — drives `absp codeql validate`.
+#
+# Each Qn maps to a list of historical CVEs that the query MUST catch in
+# their pre-fix state and MUST NOT catch in their post-fix state. The
+# protocol (PR4 spec, non-negotiable):
+#
+#   1. >=3 CVEs per query, hand-picked by the maintainer.
+#   2. The fix must add the gate the query checks for.
+#   3. The buggy sink must match the query's sink category.
+#
+# Until PR6 maintainer picks land, this file is mostly placeholders.
+#
+# Field reference:
+#   cve         — CVE-YYYY-NNNNN
+#   project     — AOSP project path (platform/frameworks/base, ...)
+#   fix_sha     — full 40-char SHA of the fix commit
+#   parent_sha  — full 40-char SHA of fix_sha's parent (pre-fix state)
+#   sink_file   — AOSP-root-relative path that contained the buggy sink
+#   sink_line   — line number of the buggy sink in the pre-fix state
+
+schema_version: 1
+
+queries:
+
+  Q1:
+    # Real anchor (CVE-2024-43093, ExternalStorageProvider path traversal).
+    # The R1 hunt finding F1 (PackageInstallerSession.requestChecksums) is
+    # *unmapped* to a public CVE so cannot be used for post-fix-clean
+    # validation; it's a smoke-test target, not a calibration entry.
+    - cve: CVE-2024-43093
+      project: platform/frameworks/base
+      fix_sha: 7f83c671626f9bf993581f4598c22482d87cba10
+      parent_sha: 40531eeec22b596f46a8bb46dcc4a6faef7eb543
+      sink_file: packages/ExternalStorageProvider/src/com/android/externalstorage/ExternalStorageProvider.java
+      sink_line: 0   # TBD — locate the buggy new File() in the parent SHA
+    # TBD by maintainer (PR6): two more Q1 calibration CVEs.
+
+  Q2: []  # NIO path-traversal CVEs are rare in the corpus; query marked speculative.
+
+  Q3:
+    # TBD by maintainer (PR6):
+    # - >=1 MediaProvider URI-traversal CVE
+    # - >=1 DocumentsProvider CVE
+
+  Q4: []  # TBD by maintainer (PR6): >=3 clearCallingIdentity-without-auth CVEs.
+
+  Q5:
+    # TBD by maintainer (PR6): >=3 missing-permission-check CVEs. The
+    # bulletin corpus has many — easy pick.
+
+  Q6: []  # TBD by maintainer (PR6): >=3 cross-user EoP CVEs.

@@ -12,6 +12,8 @@ data/manifest_cache/
 data/poc_workspace/
 data/aosp/
 data/clones/
+data/codeql/
+data/query_validation_*.md
 data/*.log
 data/head_to_head_*.json
 data/head_to_head_*.md

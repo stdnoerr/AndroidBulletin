@@ -1,0 +1,23 @@
+name: absp/codeql
+version: 0.1.0
+description: |
+  PR4 hunt queries — six sink-scoped CodeQL queries that consume the PR3
+  sink catalog via the catalogSink data extension. Each query expresses
+  one variant of the attack model: trusted caller injects a path/identifier
+  into a privileged file or URI op without an adequate gate.
+
+# Query pack with embedded library + data extension. CodeQL permits a pack
+# that owns both an extensible predicate (declared in lib/Sinks.qll) and a
+# data extension that populates it (extensions/sinks.model.yml) — provided
+# `library: true` and `extensionTargets` self-references.
+library: true
+
+dependencies:
+  codeql/java-all: "*"
+
+dataExtensions:
+  - extensions/**/*.model.yml
+
+default-suite:
+  - description: All PR4 hunt queries
+    queries: queries/

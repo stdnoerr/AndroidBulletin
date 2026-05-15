@@ -1102,6 +1102,98 @@ def cost(ctx: click.Context, since: str, group_by: str, limit: int) -> None:
 
 
 # ---------------------------------------------------------------------------
+# codeql — PR4 sink-scoped query bank (Q1..Q6)
+# ---------------------------------------------------------------------------
+
+@cli.group()
+def codeql() -> None:
+    """Build, sync, run, and validate the PR4 sink-scoped CodeQL queries."""
+
+
+@codeql.command(name="sync")
+@click.option("--sinks-json", "sinks_json",
+              type=click.Path(path_type=Path),
+              default=Path("data") / "sinks.json",
+              show_default=True)
+def codeql_sync(sinks_json: Path) -> None:
+    """Regenerate extensions/sinks.model.yml from data/sinks.json."""
+    from absp.codeql import sync as cq_sync
+    n = cq_sync.write_sinks_model_yml(sinks_json)
+    click.echo(f"codeql: wrote {n} sink tuples")
+
+
+@codeql.command(name="build")
+@click.option("--aosp-path", "aosp_path",
+              type=click.Path(exists=True, file_okay=False, path_type=Path),
+              envvar="ABSP_AOSP_ROOT",
+              required=True)
+@click.option("--aosp-tag", "aosp_tag", required=True,
+              help="Tag used as the DB directory name (e.g. android-16.0.0_r4).")
+@click.pass_context
+def codeql_build(ctx: click.Context, aosp_path: Path, aosp_tag: str) -> None:
+    """Build a CodeQL DB at data/codeql/<tag>/."""
+    from absp.codeql import build as cq_build
+    res = cq_build.build_database(aosp_path, aosp_tag)
+    if res.exit_code != 0:
+        click.echo(f"codeql build FAILED ({res.elapsed_seconds:.1f}s, exit={res.exit_code})",
+                   err=True)
+        click.echo(res.stderr_tail, err=True)
+        ctx.exit(1)
+    click.echo(f"codeql build OK at {res.db_path} ({res.elapsed_seconds:.1f}s)")
+
+
+@codeql.command(name="run")
+@click.option("--query", "query_id", default="all",
+              help="Q1|Q2|Q3|Q4|Q5|Q6|all")
+@click.option("--aosp-tag", "aosp_tag", default="android-16.0.0_r4",
+              show_default=True)
+@click.option("--sarif-dir", "sarif_dir",
+              type=click.Path(path_type=Path),
+              default=Path("reports") / "codeql" / "pr4")
+@click.pass_context
+def codeql_run(ctx: click.Context, query_id: str, aosp_tag: str,
+               sarif_dir: Path) -> None:
+    """Run Q1..Q6 against the built DB and upsert candidates."""
+    from absp.codeql import DB_ROOT, QUERY_IDS
+    from absp.codeql import run as cq_run
+    db_path = DB_ROOT / aosp_tag
+    if not db_path.exists():
+        raise click.ClickException(
+            f"CodeQL DB not found at {db_path}. Run `absp codeql build` first."
+        )
+    queries = list(QUERY_IDS) if query_id == "all" else [query_id]
+    bad = [q for q in queries if q not in QUERY_IDS]
+    if bad:
+        raise click.BadParameter(f"unknown query id(s): {bad}")
+    conn = store.connect(ctx.obj["db"])
+    summaries = cq_run.run_and_upsert(db_path, conn,
+                                       queries=queries, sarif_dir=sarif_dir)
+    total_up = sum(s.upserted for s in summaries)
+    click.echo(f"\ncodeql run summary:")
+    for s in summaries:
+        click.echo(f"  {s.query_id}: raw={s.raw_results} upserted={s.upserted} "
+                   f"elapsed={s.elapsed_seconds:.1f}s")
+    click.echo(f"total upserted: {total_up}")
+
+
+@codeql.command(name="validate")
+@click.option("--manifest", "manifest_path",
+              type=click.Path(path_type=Path),
+              default=Path("scripts") / "codeql_litmus.yml",
+              show_default=True)
+@click.option("--query", "query_id", default="all",
+              help="Q1|Q2|Q3|Q4|Q5|Q6|all")
+def codeql_validate(manifest_path: Path, query_id: str) -> None:
+    """Run validate cycle against the calibration manifest. Heavy: builds
+    pre+post-fix DBs per CVE."""
+    from absp.codeql import QUERY_IDS
+    from absp.codeql import validate as cq_val
+    queries = list(QUERY_IDS) if query_id == "all" else [query_id]
+    out = cq_val.validate_all(manifest_path, queries=queries)
+    click.echo(f"validation report -> {out}")
+
+
+# ---------------------------------------------------------------------------
 # sinks — Stage A semgrep + Stage B Sonnet sink-catalog builder (PR3)
 # ---------------------------------------------------------------------------
 
