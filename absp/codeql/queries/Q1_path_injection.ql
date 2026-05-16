@@ -137,14 +137,22 @@ predicate isCpOpenOverrideWithCatalogRow(Method m) {
 }
 
 /**
- * Holds if `target` is a same-class helper called from `source` — the
- * "one hop" Q1.b permits. Capped to the same declaring type to keep
- * precision tractable.
+ * Holds if `target` is a same-PACKAGE helper called from `source`.
+ *
+ * Bounded by Java package (not just same-class) because a Java package
+ * is also a trust boundary — package-private helpers can't be reached
+ * from outside the package, so the implementation is trust-equivalent
+ * inside. Cross-package hops would cross a load-bearing trust boundary
+ * and balloon FP rate.
+ *
+ * The dataflow engine's path-length bounding plus this package scope
+ * keeps Q1.b's multi-hop reachable, no separate numeric depth-cap
+ * needed at this layer.
  */
-predicate isSameClassHelperCall(Method source, Method target, MethodCall call) {
+predicate isSamePackageHelperCall(Method source, Method target, MethodCall call) {
   source = call.getEnclosingCallable() and
   target = call.getMethod() and
-  target.getDeclaringType() = source.getDeclaringType() and
+  target.getDeclaringType().getPackage() = source.getDeclaringType().getPackage() and
   target.fromSource() and
   exists(target.getBody())
 }
@@ -173,13 +181,26 @@ private module Q1BConfig implements DataFlow::ConfigSig {
   }
 
   /**
-   * Explicit one-hop step from a CP open* override into a same-class
-   * helper. Argument-position matched to parameter-position.
+   * Multi-hop step from a method in the CP override's package to a
+   * helper in the same package. Scoped to the package containing the
+   * CP open* override; each hop must stay within that package.
+   *
+   * MediaProvider's actual chain
+   *   openFile -> openFileCommon -> queryForFileInternal -> new File
+   * spans 3 same-package methods. The single-hop cap from the original
+   * brief missed all of these. Package boundary instead of class
+   * boundary preserves the trust-equivalence intuition (helpers inside
+   * a package are reachable only via the package's public API).
+   *
+   * Q1.a's source set is NOT widened here — only Q1.b uses this step.
+   * Q1.a relies on the default TaintTracking propagation, which is
+   * already tuned for direct sink reachability from Stub params.
    */
   predicate isAdditionalFlowStep(DataFlow::Node src, DataFlow::Node dst) {
-    exists(MethodCall call, Method opener, Method helper, int i |
+    exists(MethodCall call, Method caller, Method helper, int i, Method opener |
       isCpOpenOverrideWithCatalogRow(opener) and
-      isSameClassHelperCall(opener, helper, call) and
+      caller.getDeclaringType().getPackage() = opener.getDeclaringType().getPackage() and
+      isSamePackageHelperCall(caller, helper, call) and
       src.asExpr() = call.getArgument(i) and
       dst.asParameter() = helper.getParameter(i)
     )

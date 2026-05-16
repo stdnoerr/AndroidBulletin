@@ -30,7 +30,10 @@ import semmle.code.java.dataflow.DataFlow
 // ---------------------------------------------------------------------------
 
 predicate isCanonicalCall(MethodCall mc) {
-  // java.io.File / java.nio.file.Path direct canonicalization.
+  // java.io.File / java.nio.file.Path instance methods. The bare-class
+  // match covers `file.getCanonicalFile()` and the `file =
+  // file.getCanonicalFile()` re-bind idiom (sanitization of the RHS
+  // call result propagates onto the LHS via standard dataflow).
   mc.getMethod().hasName([
     "getCanonicalPath",
     "getCanonicalFile",
@@ -43,14 +46,19 @@ predicate isCanonicalCall(MethodCall mc) {
     mc.getMethod().getDeclaringType().hasQualifiedName("java.nio.file", "Path")
   )
   or
-  // FileUtils-style helper wrappers. AOSP modules commonly wrap
-  // File.getCanonicalPath() in a static helper that adds null /
-  // IOException handling. The CVE-2023-40127 fix uses exactly such a
-  // wrapper on MediaProvider's FileUtils. Restrict to classes named
-  // `*FileUtils` so we don't sanitize calls into arbitrary classes
-  // that happen to have a getCanonicalPath method.
+  // MediaProvider's static helper — CVE-2023-40127's fix uses this
+  // explicitly. Match by full qualified name so we don't accidentally
+  // sanitize unrelated classes.
   mc.getMethod().hasName(["getCanonicalPath", "getCanonicalFile"]) and
-  mc.getMethod().getDeclaringType().getName().matches("%FileUtils")
+  mc.getMethod().getDeclaringType().hasQualifiedName(
+    "com.android.providers.media.util", "FileUtils"
+  )
+  or
+  // Other known AOSP FileUtils helpers — match by qualified name for
+  // each tree we care about. android.os.FileUtils has its own
+  // getCanonicalPath since API 26 (also AOSP source).
+  mc.getMethod().hasName(["getCanonicalPath", "getCanonicalFile"]) and
+  mc.getMethod().getDeclaringType().hasQualifiedName("android.os", "FileUtils")
 }
 
 // ---------------------------------------------------------------------------
