@@ -1,16 +1,22 @@
 /**
- * @name Q6a: Caller-controlled String packageName flows into a path without cross-user gate
- * @description String parameter named `packageName` / `callingPackage` /
- *              `pkg` / `pkgName` on an exposed method flows into a
- *              catalog sink without an `enforceCrossUserPermission` /
- *              `enforceShellPermissions` / `verifiesPackageOwnership`
- *              gate.
+ * @name Q6a: Stub method with String packageName parameter reaches path sink via cross-user-ungated chain
+ * @description A Stub-extending method takes a `packageName` /
+ *              `callingPackage` / `pkg` / `pkgName` String parameter,
+ *              and can reach a path-construction sink (or any catalog
+ *              sink) through a call chain on which no method has a
+ *              cross-user / package-ownership gate.
  *
- *              Split from the original Q6 (perf detail): the int +
- *              String combined source set produced pathological join
- *              plans on smaller DBs. Both Q6a and Q6b emit candidates
- *              under query_id='Q6'; the split is invisible to
- *              downstream consumers.
+ *              Cross-method analysis via AttackSurface's
+ *              `sinkReachableFromStubUngated(_, "cross_user")`. The
+ *              packageName parameter doesn't have to FLOW into the sink
+ *              (no TaintTracking) — the existence of an ungated path
+ *              from a Stub-method-with-packageName-param to the sink
+ *              is enough.
+ *
+ *              Both Q6a + Q6b register as query_id='Q6' downstream.
+ *              The split is a perf detail (int + String combined
+ *              source set produces pathological join plans on smaller
+ *              DBs).
  *
  * @kind problem
  * @id absp/cross-user-id-to-path
@@ -22,60 +28,43 @@
  */
 
 import java
-import semmle.code.java.dataflow.TaintTracking
-import semmle.code.java.dataflow.DataFlow
-import lib.Sinks
 import lib.AttackSurface
+import lib.Sinks
 import lib.TrustGates
 
-/**
- * Holds if `p` is a packageName-style String parameter.
- */
 predicate isPackageNameParameter(Parameter p) {
   p.getType().(RefType).hasQualifiedName("java.lang", "String") and
   p.getName().regexpMatch("(?i).*(packagename|callingpackage|pkg|pkgname)$")
 }
 
-private module Q6AConfig implements DataFlow::ConfigSig {
-  predicate isSource(DataFlow::Node n) {
-    exists(Parameter p |
-      isExposedMethodParameter(p) and
-      n.asParameter() = p and
-      isPackageNameParameter(p)
-    )
-  }
-
-  predicate isSink(DataFlow::Node n) {
-    exists(Expr e |
-      isAnyCatalogSink(e) and
-      n.asExpr() = e
-    )
-    or
-    exists(MethodCall mc |
-      isAnyCatalogSink(mc) and
-      n.asExpr() = mc.getAnArgument()
-    )
-    or
-    exists(ConstructorCall cc |
-      isAnyCatalogSink(cc) and
-      n.asExpr() = cc.getAnArgument()
-    )
-  }
-
-  predicate isBarrier(DataFlow::Node n) {
-    exists(Method m, MethodCall gate |
-      m = n.getEnclosingCallable() and
-      gate.getEnclosingCallable() = m and
-      (enforcesCrossUser(gate) or verifiesPackageOwnership(gate))
-    )
-  }
+/**
+ * Holds if `stubMethod` has a packageName-shaped String parameter AND
+ * is on an exposed Stub class.
+ */
+predicate isQ6aStubMethod(Method stubMethod) {
+  isMethodOnExposedClass(stubMethod) and
+  extendsAidlStub(stubMethod.getDeclaringType()) and
+  exists(Parameter p |
+    p = stubMethod.getAParameter() and isPackageNameParameter(p)
+  )
 }
 
-module Q6AFlow = TaintTracking::Global<Q6AConfig>;
-
-from DataFlow::Node source, DataFlow::Node sink
-where Q6AFlow::flow(source, sink)
+from Method sinkMethod, Expr sink, string f, int ln, string sinkType
+where
+  // Some Q6a-shaped Stub method reaches sinkMethod via an ungated
+  // (cross_user-kind) call chain.
+  exists(Method stub |
+    isQ6aStubMethod(stub) and
+    reachableUngatedByKind(stub, sinkMethod, "cross_user")
+  ) and
+  // Sink: any catalog row in sinkMethod's body.
+  catalogSink(f, ln, sinkType, _, _, _) and
+  sinkType != "binder_stub_reaches_sink" and
+  sink.getFile().getRelativePath() = f and
+  sink.getLocation().getStartLine() = ln and
+  sink.getEnclosingCallable() = sinkMethod
 select sink,
-  "Q6 (a): caller-controlled String $@ (packageName-shaped) flows into a " +
-  "catalog sink without cross-user / package-ownership gate.",
-  source, source.toString()
+  "Q6 (a): Stub method with packageName parameter can reach sink (" +
+  sinkType + ") in " + sinkMethod.getName() + " on " +
+  sinkMethod.getDeclaringType().getName() +
+  " through a call chain with no cross-user / package-ownership gate."

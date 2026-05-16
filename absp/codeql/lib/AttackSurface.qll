@@ -115,9 +115,10 @@ private predicate q5InteriorSinkCall(Expr e) {
 
 /**
  * Holds if `m` is a method on a `*.Stub` class whose body intra-
- * procedurally reaches a path-construction sink call. Replacement for
- * the catalog-driven `hasBinderStubSummaryRow` lookup in validation
- * paths; production runs may still prefer the catalog hint for perf.
+ * procedurally reaches a path-construction sink call. (Legacy
+ * intra-procedural variant — kept for backward compat with code that
+ * doesn't need the cross-method analysis. New queries should use the
+ * `sinkReachableFromStubUngated` predicate below.)
  */
 predicate stubReachesUntrustedSink(Method m) {
   isMethodOnExposedClass(m) and
@@ -125,5 +126,140 @@ predicate stubReachesUntrustedSink(Method m) {
   exists(Expr sink |
     sink.getEnclosingCallable() = m and
     q5InteriorSinkCall(sink)
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Cross-method gate analysis — call-graph reachability + gate gating.
+//
+// Real Android CVE fixes commonly sit in a CALLER method (e.g., a Stub
+// method adds a permission check), while the buggy sink lives in a
+// CALLEE method reachable through one or more inter-procedural calls.
+// Intra-procedural sink reachability — what Q4/Q5/Q6 used originally —
+// misses this entire pattern.
+//
+// Primitives:
+//   methodHasGate(m, kind)            — m's body contains a gate of `kind`.
+//   reachableUngatedByKind(m, sink, kind) — there is at least one path
+//                                            from m to sink such that NO
+//                                            method on the path has a
+//                                            gate of `kind`.
+//   sinkReachableFromStubUngated(sinkMethod, kind) — some Stub method
+//                                            can reach sinkMethod via an
+//                                            ungated path of `kind`.
+//
+// `kind` parameterises which gate family suppresses the path:
+//   "auth"       — Q4: authenticatesCaller (perm/UID/owner/uri-perm/
+//                  package-ownership/cross-user)
+//   "perm_uid"   — Q5: isPermissionOrUidGate
+//   "cross_user" — Q6: enforcesCrossUser or verifiesPackageOwnership
+//
+// Bounded depth: the recursion uses CodeQL's transitive-closure operator
+// (no manual depth cap); CodeQL's join planner deduplicates intermediate
+// methods so the closure converges. If it runs slow in practice, add a
+// per-class scope cap (e.g. only same-project methods).
+// ---------------------------------------------------------------------------
+
+import lib.TrustGates
+
+/**
+ * Holds if `m`'s body contains a gate of the given `kind`. Kinds:
+ *   - "auth"       — any caller-authentication gate (Q4)
+ *   - "perm_uid"   — permission check or UID gate (Q5)
+ *   - "cross_user" — cross-user or package-ownership gate (Q6)
+ */
+predicate methodHasGate(Method m, string kind) {
+  (kind = "auth" or kind = "perm_uid" or kind = "cross_user") and
+  (
+    exists(MethodCall gate | gate.getEnclosingCallable() = m |
+      kind = "auth" and authenticatesCaller(gate)
+      or
+      kind = "perm_uid" and isPermissionOrUidGate(gate)
+      or
+      kind = "cross_user" and
+      (enforcesCrossUser(gate) or verifiesPackageOwnership(gate))
+    )
+    or
+    // UID-comparison expressions live as Expr, not MethodCall.
+    (kind = "auth" or kind = "perm_uid") and
+    exists(Expr e | e.getEnclosingCallable() = m and isUidGateExpr(e))
+  )
+}
+
+/**
+ * Direct call-graph edge: `caller` has a method-call to `callee`.
+ */
+private predicate directCallEdge(Method caller, Method callee) {
+  exists(MethodCall mc |
+    mc.getEnclosingCallable() = caller and
+    mc.getMethod() = callee and
+    callee.fromSource() and
+    exists(callee.getBody())
+  )
+}
+
+/**
+ * Holds if there is at least one method-call chain `caller -> ... -> sink`
+ * such that NO method on the chain (inclusive of both endpoints) has a
+ * gate of `kind`.
+ *
+ * Universal "every path gated" would be the dual — but for ATTACK
+ * detection we need existence: if ANY path is ungated, the user can
+ * take it. Hence "exists ungated path".
+ */
+predicate reachableUngatedByKind(Method caller, Method sink, string kind) {
+  (kind = "auth" or kind = "perm_uid" or kind = "cross_user") and
+  (
+    caller = sink and not methodHasGate(caller, kind)
+    or
+    exists(Method intermediate |
+      not methodHasGate(caller, kind) and
+      directCallEdge(caller, intermediate) and
+      reachableUngatedByKind(intermediate, sink, kind)
+    )
+  )
+}
+
+/**
+ * Holds if some Stub-extending method on an exposed class can reach
+ * `sinkMethod` via at least one ungated path of `kind`. The Stub
+ * method itself must also be ungated (otherwise the gate on the
+ * Stub method already suppresses the call).
+ */
+predicate sinkReachableFromStubUngated(Method sinkMethod, string kind) {
+  exists(Method stubMethod |
+    isMethodOnExposedClass(stubMethod) and
+    extendsAidlStub(stubMethod.getDeclaringType()) and
+    reachableUngatedByKind(stubMethod, sinkMethod, kind)
+  )
+}
+
+/**
+ * Q4-specific source predicate: a Stub method that clears calling
+ * identity WITHOUT first calling any authenticatesCaller gate. Used
+ * as the "stub method" side of `sinkReachableFromStubUngated` for Q4.
+ */
+predicate isQ4UnauthenticatedStub(Method m) {
+  isMethodOnExposedClass(m) and
+  extendsAidlStub(m.getDeclaringType()) and
+  exists(MethodCall clearCall |
+    clearCall.getEnclosingCallable() = m and
+    isClearCallingIdentityCall(clearCall) and
+    not exists(MethodCall gate |
+      gate.getEnclosingCallable() = m and
+      authenticatesCaller(gate) and
+      gate.getLocation().getStartLine() <= clearCall.getLocation().getStartLine()
+    )
+  )
+}
+
+/**
+ * Q4 variant: sink reachable from a Q4-unauthenticated Stub via an
+ * ungated path (gate kind = "auth").
+ */
+predicate sinkReachableFromQ4Stub(Method sinkMethod) {
+  exists(Method stubMethod |
+    isQ4UnauthenticatedStub(stubMethod) and
+    reachableUngatedByKind(stubMethod, sinkMethod, "auth")
   )
 }

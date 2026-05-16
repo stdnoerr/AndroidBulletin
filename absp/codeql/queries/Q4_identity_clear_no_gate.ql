@@ -1,12 +1,22 @@
 /**
  * @name Q4: Caller identity cleared before any caller-authentication gate
- * @description A Stub method calls Binder.clearCallingIdentity() (or
+ * @description A Stub method calls Binder.clearCallingIdentity (or
  *              Binder.withCleanCallingIdentity wrapper) BEFORE any
- *              caller-trust gate runs, and then reaches a catalog sink
- *              with untrusted_params != []. Classic "elevate to
- *              system_server then act on caller-controlled input" bug.
+ *              caller-trust gate runs, AND reaches a sink (any catalog
+ *              row) via a call chain where no method on the chain
+ *              authenticates the caller. The sink does not need to be
+ *              in the same method as the clearCallingIdentity — the
+ *              fix often adds the auth gate in the caller and the sink
+ *              stays in the callee.
+ *
+ *              The cross-method analysis uses AttackSurface's
+ *              `sinkReachableFromQ4Stub` predicate (call-graph
+ *              transitive closure with auth-gate gating). No
+ *              TaintTracking — just method-level reachability with
+ *              auth-gate suppression.
+ *
  * @kind problem
- * @id absp/identity-clear-no-gate
+ * @id absp/clear-identity-no-auth
  * @problem.severity warning
  * @security-severity 8.0
  * @tags security
@@ -15,59 +25,38 @@
  */
 
 import java
-import semmle.code.java.dataflow.DataFlow
 import lib.Sinks
 import lib.AttackSurface
 import lib.TrustGates
 
 /**
- * Holds if `clearCall` is the first identity-clear in method `m`, and no
- * caller-authentication gate runs on any path from method entry to
- * `clearCall`.
- *
- * Approximation: we check that the textual line of `clearCall` is the
- * first such call in source-order, and that no `authenticatesCaller` call
- * occurs in `m` at an earlier line. This is line-order, not CFG-dominator
- * order — it's a cheap heuristic that catches the spec's intent ("on every
- * path") for the typical pattern (one clear early, gates later or absent).
+ * Holds if `m` contains a catalog row (any sink type, but not the
+ * `binder_stub_reaches_sink` summary). This is the "sink-bearing
+ * method" — the leaf of the call-graph chain Q4 traces from a Stub.
  */
-predicate clearBeforeAnyAuth(Method m, MethodCall clearCall) {
-  isClearCallingIdentityCall(clearCall) and
-  clearCall.getEnclosingCallable() = m and
-  not exists(MethodCall gate |
-    gate.getEnclosingCallable() = m and
-    authenticatesCaller(gate) and
-    gate.getLocation().getStartLine() <= clearCall.getLocation().getStartLine()
-  )
-}
-
-/**
- * Holds if `sink` is a catalog row in the same method as `clearCall` and
- * reached after the clear in line order.
- *
- * NOTE: the catalog's untrusted_params field is NOT in the data extension
- * (the YAML omits the JSON-list column to keep tuples flat). Q4 treats
- * "the catalog row exists" as the necessary signal — Sonnet's PR3 filter
- * already separated rows with caller-controlled params from those without.
- */
-predicate sinkReachedAfterClear(Method m, MethodCall clearCall, Expr sink) {
-  exists(string stype, string f, int ln |
+predicate methodContainsAnyCatalogSink(Method m) {
+  exists(string f, int ln, string stype |
     catalogSink(f, ln, stype, _, _, _) and
     stype != "binder_stub_reaches_sink" and
-    sink.getFile().getRelativePath() = f and
-    sink.getLocation().getStartLine() = ln and
-    sink.getEnclosingCallable() = m and
-    sink.getLocation().getStartLine() >= clearCall.getLocation().getStartLine()
+    m.getFile().getRelativePath() = f and
+    m.getLocation().getStartLine() <= ln and
+    ln <= m.getBody().getLocation().getEndLine()
   )
 }
 
-from Method m, MethodCall clearCall, Expr sink
+from Method sinkMethod, Expr sink, string f, int ln, string sinkType
 where
-  isMethodOnExposedClass(m) and
-  extendsAidlStub(m.getDeclaringType()) and
-  clearBeforeAnyAuth(m, clearCall) and
-  sinkReachedAfterClear(m, clearCall, sink)
+  // Cross-method: some Q4-unauthenticated Stub method reaches sinkMethod
+  // via an ungated (auth-kind) call chain.
+  sinkReachableFromQ4Stub(sinkMethod) and
+  // Sinks: catalog rows whose enclosing method is sinkMethod.
+  catalogSink(f, ln, sinkType, _, _, _) and
+  sinkType != "binder_stub_reaches_sink" and
+  sink.getFile().getRelativePath() = f and
+  sink.getLocation().getStartLine() = ln and
+  sink.getEnclosingCallable() = sinkMethod
 select sink,
-  "Q4: caller identity cleared at $@ in Stub method '" + m.getName() +
-  "' before any caller-authentication gate; sink reaches catalog row with untrusted params.",
-  clearCall, "clearCallingIdentity"
+  "Q4: Stub method clears caller identity without first authenticating; " +
+  "reaches sink (" + sinkType + ") in " + sinkMethod.getName() + " on " +
+  sinkMethod.getDeclaringType().getName() +
+  " via an ungated call chain."

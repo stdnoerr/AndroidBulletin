@@ -32,7 +32,10 @@ log = logging.getLogger(__name__)
 # join plans on smaller DBs); both register under query_id='Q6'.
 # Q2/Q3 are reserved-unused.
 _QUERY_FILES: dict[str, list[Path]] = {
-    "Q1": [QUERIES_DIR / "Q1_path_injection.ql"],
+    "Q1": [
+        QUERIES_DIR / "Q1a_path_injection_direct.ql",
+        QUERIES_DIR / "Q1b_path_injection_cp_delegation.ql",
+    ],
     "Q4": [QUERIES_DIR / "Q4_identity_clear_no_gate.ql"],
     "Q5": [QUERIES_DIR / "Q5_stub_no_perm_check.ql"],
     "Q6": [

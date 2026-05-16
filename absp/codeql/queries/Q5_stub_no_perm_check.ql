@@ -1,21 +1,19 @@
 /**
- * @name Q5: Stub method reaches catalog sink with untrusted params and no permission/UID gate
- * @description The dragnet. A method on a *.Stub-extending class whose
- *              body intra-procedurally reaches a path-construction sink,
- *              with no permission/UID gate in the method body.
+ * @name Q5: Stub method reaches sink via call chain with no permission/UID gate
+ * @description The dragnet, cross-method version. A method on a Stub-
+ *              extending class can reach (via call-graph) a path-
+ *              construction sink — `new File(...)`, `ParcelFileDescriptor
+ *              .open(...)`, `new FileInputStream(...)` — through at
+ *              least one call chain on which no method has a
+ *              permission/UID gate (`isPermissionOrUidGate`).
  *
- *              The source predicate is `AttackSurface::stubReachesUntrustedSink`,
- *              which is derived DIRECTLY from the DB rather than the PR3
- *              catalog. This eliminates the version-drift failure mode where
- *              the catalog (built at android-16.0.0_r4) and a per-CVE
- *              validation DB (built at an older SHA) disagree on
- *              (file, function, lineno) tuples — `hasBinderStubSummaryRow`
- *              silently returned empty in the prior smoke against
- *              CVE-2024-34738's pre-fix DB, masking the bug entirely.
- *
- *              Expected to produce the bulk of PR4 candidates. If this
- *              query alone exceeds 500 candidates, tighten with high-
- *              confidence catalog rows (see Sinks::isCatalogRowHighConfidence).
+ *              Uses AttackSurface's `sinkReachableFromStubUngated`
+ *              call-graph predicate. The sink can sit any number of
+ *              hops away from the Stub method; the gate is suppressed
+ *              if ANY method on the chain has one. This catches CVEs
+ *              where the fix adds a perm-check in the caller and the
+ *              sink lives in a callee — the bulk pattern in the
+ *              calibration corpus.
  *
  * @kind problem
  * @id absp/stub-no-perm-check
@@ -30,30 +28,34 @@ import java
 import lib.AttackSurface
 import lib.TrustGates
 
-from Method m, Expr sink
+/**
+ * Path-construction sink shapes for Q5. Mirrors `q5InteriorSinkCall`
+ * in AttackSurface.qll; declared here so the query's `from-where`
+ * clause can name the bound sink expression.
+ */
+predicate isQ5SinkCall(Expr e) {
+  e instanceof ConstructorCall and
+  e.(ConstructorCall).getConstructedType().hasQualifiedName("java.io", "File") and
+  e.(ConstructorCall).getNumArgument() = 2
+  or
+  exists(MethodCall mc | mc = e |
+    mc.getMethod().hasName("open") and
+    mc.getMethod().getDeclaringType().hasQualifiedName("android.os", "ParcelFileDescriptor")
+  )
+  or
+  e instanceof ConstructorCall and
+  e.(ConstructorCall).getConstructedType().hasQualifiedName("java.io", "FileInputStream")
+}
+
+from Method sinkMethod, Expr sink
 where
-  // Stub method whose body reaches a path-construction sink. Derived
-  // directly from the DB — no catalog dependency.
-  stubReachesUntrustedSink(m) and
-  sink.getEnclosingCallable() = m and
-  (
-    // Same shapes the predicate accepts; bind one sink expr per result
-    // so the output points at the sink line.
-    sink instanceof ConstructorCall and
-    sink.(ConstructorCall).getConstructedType().hasQualifiedName("java.io", "File") and
-    sink.(ConstructorCall).getNumArgument() = 2
-    or
-    exists(MethodCall mc | mc = sink |
-      mc.getMethod().hasName("open") and
-      mc.getMethod().getDeclaringType().hasQualifiedName("android.os", "ParcelFileDescriptor")
-    )
-    or
-    sink instanceof ConstructorCall and
-    sink.(ConstructorCall).getConstructedType().hasQualifiedName("java.io", "FileInputStream")
-  ) and
-  // No permission/UID gate anywhere in the method body. Cheap method-
-  // level check; precision tradeoff documented in PR4 spec.
-  not methodContainsGate(m)
+  // Sink-bearing method reachable from any Stub via an ungated
+  // (perm_uid-kind) call chain.
+  sinkReachableFromStubUngated(sinkMethod, "perm_uid") and
+  sink.getEnclosingCallable() = sinkMethod and
+  isQ5SinkCall(sink)
 select sink,
-  "Q5: Stub method '" + m.getName() + "' on " + m.getDeclaringType().getName() +
-  " reaches a path-construction sink with no permission/UID gate in body."
+  "Q5: path-construction sink in " + sinkMethod.getName() + " on " +
+  sinkMethod.getDeclaringType().getName() +
+  " is reachable from a Stub method via a call chain with no " +
+  "permission/UID gate."

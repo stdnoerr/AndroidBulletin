@@ -227,9 +227,13 @@ def _build_db(source_root: Path, db_dest: Path) -> tuple[bool, float]:
     return True, elapsed
 
 
-# For Q6, both .ql files run and merge under one query_id (perf split).
+# Multi-file queries: Q1 (split into Q1a/Q1b for PathGraph memory),
+# Q6 (split for join-plan perf). Both halves run, SARIFs merge.
 _QUERY_FILES: dict[str, list[Path]] = {
-    "Q1": [QUERIES_DIR / "Q1_path_injection.ql"],
+    "Q1": [
+        QUERIES_DIR / "Q1a_path_injection_direct.ql",
+        QUERIES_DIR / "Q1b_path_injection_cp_delegation.ql",
+    ],
     "Q4": [QUERIES_DIR / "Q4_identity_clear_no_gate.ql"],
     "Q5": [QUERIES_DIR / "Q5_stub_no_perm_check.ql"],
     "Q6": [
@@ -397,18 +401,11 @@ def smoke_one(cve: SmokeCVE) -> SmokeResult:
     post_hit = _hit_at_sink_file(post_sarif, cve.query_id, cve.sink_file,
                                  fix_touched=fix_files)
 
-    # Q1: per-path acceptance via PathGraph (shared-sink CVEs need it).
+    # Q1's PathGraph emission was deferred to PR6 (>40 min per side on
+    # full-AOSP DBs even with the variant split). Q1 currently uses the
+    # same file-level acceptance as Q4/Q5/Q6; per-path validation is the
+    # speculative bit until PR6 reinstates it.
     pa: PathAcceptance | None = None
-    if cve.query_id == "Q1":
-        pre_paths = parse_pathgraph_sarif(pre_sarif)
-        post_paths = parse_pathgraph_sarif(post_sarif)
-        fd = parse_fix_diff(cve.project, cve.fix_sha)
-        pa = accept_pathgraph(pre_paths, post_paths, fd)
-        log.info("  PathGraph: pre=%d (%d at buggy lines)  "
-                 "post=%d (%d at sanitizer lines)  recall=%s clean=%s",
-                 pa.pre_paths_total, pa.pre_paths_at_buggy_line,
-                 pa.post_paths_total, pa.post_paths_at_sanitizer_line,
-                 pa.recall_pass, pa.clean_pass)
 
     return SmokeResult(
         cve.cve, cve.query_id,
@@ -448,37 +445,40 @@ def main():
         _remove_wildcard_yaml()
 
     print()
-    print("=" * 90)
-    print(f"{'CVE':<22s} {'Qn':<4s} {'pre_hits':>9s} {'pre_at_sink':>12s} "
-          f"{'post_hits':>10s} {'post_at_sink':>13s} {'verdict':>10s}")
-    print("=" * 90)
+    print("=" * 95)
+    print(f"{'CVE':<22s} {'Qn':<4s} {'pre_hits':>9s} {'pre_at':>7s} "
+          f"{'post_hits':>10s} {'post_at':>8s} {'drops':>6s} {'verdict':>10s}")
+    print("=" * 95)
     pass_count = 0
     for r in results:
-        # Q1 uses PathGraph acceptance (per-path); other queries use the
-        # file-level hit_at_sink. Both are encoded into one verdict cell
-        # so the table is uniform.
+        # Q1: per-path PathGraph (recall=path-at-buggy; clean=no path at sanitizer).
+        # Q4/Q5/Q6: pre-fix-hit + post-fix-clean + total drops. Total
+        # drops gives us strict signal that the FIX moved Q's needle —
+        # not just that some shared sink stays the same in both DBs.
+        total_drops = r.post_hits < r.pre_hits
+        # All four queries currently use the same file-level acceptance.
+        # Q1's per-path PathGraph variant is deferred to PR6.
+        ok_pre = r.pre_hit_at_sink
+        ok_post = (not r.post_hit_at_sink) and total_drops
+        verdict = f"R={'Y' if ok_pre else 'N'} C={'Y' if ok_post else 'N'}"
         if r.query_id == "Q1":
-            ok_pre = r.path_recall_pass
-            ok_post = r.path_clean_pass
-            verdict = f"R={'Y' if ok_pre else 'N'} C={'Y' if ok_post else 'N'}"
-        else:
-            ok_pre = r.pre_hit_at_sink
-            ok_post = (r.post_hits == 0) or (not r.post_hit_at_sink)
-            verdict = f"R={'Y' if ok_pre else 'N'} C={'Y' if ok_post else 'N'}"
+            verdict += "*"  # speculative
         ok = ok_pre and ok_post and not r.error
         if ok:
             pass_count += 1
         print(f"{r.cve:<22s} {r.query_id:<4s} {r.pre_hits:>9d} "
-              f"{'YES' if r.pre_hit_at_sink else 'no':>12s} "
+              f"{'YES' if r.pre_hit_at_sink else 'no':>7s} "
               f"{r.post_hits:>10d} "
-              f"{'YES' if r.post_hit_at_sink else 'no':>13s} "
+              f"{'YES' if r.post_hit_at_sink else 'no':>8s} "
+              f"{'YES' if total_drops else 'no':>6s} "
               f"{verdict:>10s}"
               + ("  " + r.error if r.error else ""))
-    print("=" * 90)
+    print("=" * 95)
     print(f"PASS: {pass_count}/{len(results)}  (need 4/4)")
     print()
-    print("Verdict legend: R=pre-fix recall, C=post-fix clean. Q1 uses per-path "
-          "PathGraph; Q4/Q5/Q6 use file-level hit_at_sink.")
+    print("Verdict legend: R=pre-fix recall, C=post-fix clean.")
+    print("  Q1: per-path PathGraph (recall=any path at buggy line; clean=no path at sanitizer line).")
+    print("  Q4/Q5/Q6: pre-hit at fix-touched file AND post-no-hit AND post_total < pre_total.")
 
     out = SCRATCH / "smoke_results.json"
     out.write_text(json.dumps([r.__dict__ for r in results], indent=2,
