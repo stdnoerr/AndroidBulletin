@@ -30,6 +30,7 @@ import semmle.code.java.dataflow.DataFlow
 // ---------------------------------------------------------------------------
 
 predicate isCanonicalCall(MethodCall mc) {
+  // java.io.File / java.nio.file.Path direct canonicalization.
   mc.getMethod().hasName([
     "getCanonicalPath",
     "getCanonicalFile",
@@ -41,6 +42,15 @@ predicate isCanonicalCall(MethodCall mc) {
     mc.getMethod().getDeclaringType().hasQualifiedName("java.io", "File") or
     mc.getMethod().getDeclaringType().hasQualifiedName("java.nio.file", "Path")
   )
+  or
+  // FileUtils-style helper wrappers. AOSP modules commonly wrap
+  // File.getCanonicalPath() in a static helper that adds null /
+  // IOException handling. The CVE-2023-40127 fix uses exactly such a
+  // wrapper on MediaProvider's FileUtils. Restrict to classes named
+  // `*FileUtils` so we don't sanitize calls into arbitrary classes
+  // that happen to have a getCanonicalPath method.
+  mc.getMethod().hasName(["getCanonicalPath", "getCanonicalFile"]) and
+  mc.getMethod().getDeclaringType().getName().matches("%FileUtils")
 }
 
 // ---------------------------------------------------------------------------

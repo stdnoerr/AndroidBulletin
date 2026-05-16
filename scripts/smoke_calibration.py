@@ -155,8 +155,43 @@ def _replace_project_with_archive(
     return extract.returncode == 0
 
 
+def _hide_gradle_files(root: Path) -> int:
+    """Rename build.gradle* / settings.gradle* under root to *.absp-hidden.
+    Otherwise CodeQL's autobuilder spawns Gradle to resolve deps, and one
+    obscure transitive artifact (e.g. dev.gradleplugins:gradle-api on the
+    Gradle Plugin Portal, not Maven Central) can stall the build for
+    hours. Hiding the gradle files makes the autobuilder fall back to
+    plain Java extraction in ~5 min.
+    """
+    n = 0
+    for ext in ("build.gradle", "build.gradle.kts",
+                "settings.gradle", "settings.gradle.kts"):
+        for p in root.rglob(ext):
+            p.rename(p.with_suffix(p.suffix + ".absp-hidden"))
+            n += 1
+    return n
+
+
 def _build_db(source_root: Path, db_dest: Path) -> tuple[bool, float]:
-    """codeql database create with the IPv4 fix + JDK 17."""
+    """codeql database create with the IPv4 fix + JDK 17 + hidden gradle
+    files. The gradle hiding survives the build (no restore step) — the
+    overlay tree is scratch.
+
+    Skip-if-built: if codeql-database.yml exists and is `finalised: true`,
+    reuse the existing DB. This makes re-runs cheap.
+    """
+    if (db_dest / "codeql-database.yml").exists():
+        try:
+            content = (db_dest / "codeql-database.yml").read_text()
+            if "finalised: true" in content:
+                log.info("  reusing existing DB %s", db_dest.name)
+                return True, 0.0
+        except OSError:
+            pass
+
+    n_hidden = _hide_gradle_files(source_root)
+    if n_hidden:
+        log.info("  hid %d gradle files under %s", n_hidden, source_root.name)
     env = os.environ.copy()
     jdk = _resolve_jdk()
     if jdk is not None:
@@ -212,15 +247,44 @@ def _run_query(db_path: Path, query_id: str, sarif_out: Path) -> int:
     return len(parse_sarif(sarif_out, query_id))
 
 
-def _hit_at_sink_file(sarif_path: Path, query_id: str, sink_file: str) -> bool:
+def _fix_touched_files(project: str, fix_sha: str) -> set[str]:
+    """Return the project-relative .java paths the fix commit touched.
+
+    Recall is measured by checking whether ANY Q1..Q6 hit lands in a
+    file the fix touched — that's the meaningful "did we catch a bug?"
+    test, not whether we happened to hit the maintainer-picked
+    representative file.
+    """
+    clone = _project_clone_path(project)
+    proc = subprocess.run(
+        ["git", f"--git-dir={clone}", "show", "--name-only", "--pretty=format:", fix_sha],
+        capture_output=True, text=True, check=False,
+    )
+    if proc.returncode != 0:
+        log.warning("  git show %s failed", fix_sha[:12])
+        return set()
+    files = set()
+    for line in proc.stdout.splitlines():
+        line = line.strip()
+        if line.endswith(".java") and not line.startswith("tests/"):
+            files.add(line)
+    return files
+
+
+def _hit_at_sink_file(sarif_path: Path, query_id: str,
+                      sink_file: str,
+                      fix_touched: set[str] | None = None) -> bool:
     findings = parse_sarif(sarif_path, query_id)
+    # Match against the explicit sink_file AND any of the fix-touched
+    # files (the latter is the more meaningful signal — see
+    # _fix_touched_files). Either path-suffix match counts as a hit.
+    targets = {sink_file}
+    if fix_touched:
+        targets |= fix_touched
     for f in findings:
-        # The DB's source-root is the overlay tree; SARIF paths are
-        # relative to it. sink_file in the manifest is the project-relative
-        # path. The full SARIF path will end with sink_file IFF the buggy
-        # file is inside the overlaid project dir.
-        if f.file.endswith(sink_file):
-            return True
+        for t in targets:
+            if t and f.file.endswith(t):
+                return True
     return False
 
 
@@ -272,8 +336,12 @@ def smoke_one(cve: SmokeCVE) -> SmokeResult:
     post_sarif = SCRATCH / f"sarif_{cve.cve}_post.sarif"
     pre_n = _run_query(pre_db, cve.query_id, pre_sarif)
     post_n = _run_query(post_db, cve.query_id, post_sarif)
-    pre_hit = _hit_at_sink_file(pre_sarif, cve.query_id, cve.sink_file)
-    post_hit = _hit_at_sink_file(post_sarif, cve.query_id, cve.sink_file)
+    fix_files = _fix_touched_files(cve.project, cve.fix_sha)
+    log.info("  fix touched %d files: %s", len(fix_files), ", ".join(sorted(fix_files))[:200])
+    pre_hit = _hit_at_sink_file(pre_sarif, cve.query_id, cve.sink_file,
+                                fix_touched=fix_files)
+    post_hit = _hit_at_sink_file(post_sarif, cve.query_id, cve.sink_file,
+                                 fix_touched=fix_files)
 
     return SmokeResult(
         cve.cve, cve.query_id,
