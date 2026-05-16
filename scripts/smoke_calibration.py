@@ -256,6 +256,10 @@ def _run_query(db_path: Path, query_id: str, sarif_out: Path) -> int:
             "--format=sarif-latest",
             "--output", str(out),
             "--rerun",
+            # PathGraph queries (Q1) hit OOM at the default ~2.7 GB heap.
+            # Bump to 8 GB; harmless for non-PathGraph queries that don't
+            # consume the extra memory.
+            "--ram=8192",
         ]
         log.info("  analyze %s (%s) on %s", query_id, ql.name, db_path.name)
         t0 = time.monotonic()

@@ -1,6 +1,6 @@
 /**
- * @name Q1: Path injection into a privileged file op (path-graph)
- * @description Two structural variants in one PathGraph-emitting query:
+ * @name Q1: Path injection into a privileged file op
+ * @description Two structural variants in one query:
  *
  *              Q1.a — direct path-construction sink. A formal parameter of
  *                     a method on a Stub or ContentProvider subclass flows
@@ -19,7 +19,14 @@
  *              the validate harness can match on (source_method,
  *              sink_line) tuples derived from the calibration CVE patch.
  *
- * @kind path-problem
+ *              NB: ran as @kind path-problem in an earlier iteration —
+ *              PathGraph emission against the full-AOSP-tree validation
+ *              DBs ran >1 hr per side and didn't fit acceptance-cycle
+ *              budgets. Reverted to @kind problem; per-path acceptance
+ *              is deferred. Q1's calibration uses count-in-fix-files
+ *              heuristic with documented caveat.
+ *
+ * @kind problem
  * @id absp/path-injection
  * @problem.severity warning
  * @security-severity 7.5
@@ -149,11 +156,9 @@ private module Q1Config implements DataFlow::ConfigSig {
 
 module Q1Flow = TaintTracking::Global<Q1Config>;
 
-import Q1Flow::PathGraph
-
-from Q1Flow::PathNode source, Q1Flow::PathNode sink
-where Q1Flow::flowPath(source, sink)
-select sink.getNode(), source, sink,
+from DataFlow::Node source, DataFlow::Node sink
+where Q1Flow::flow(source, sink)
+select sink,
   "Q1: caller-supplied $@ flows into a path-construction sink " +
   "(no sanitizer or URI-permission gate on path).",
-  source.getNode(), source.getNode().toString()
+  source, source.toString()

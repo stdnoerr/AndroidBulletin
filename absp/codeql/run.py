@@ -126,6 +126,9 @@ def run_query(
             "--format=sarif-latest",
             "--output", str(out),
             "--rerun",
+            # Bumped from default ~2.7 GB. Q1's PathGraph query hits OOM
+            # otherwise. Harmless for non-PathGraph queries.
+            "--ram=8192",
         ]
         log.info("running: %s", " ".join(cmd))
         t0 = time.monotonic()
