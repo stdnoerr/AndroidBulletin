@@ -73,3 +73,57 @@ predicate isContentProviderOpenOverride(Method m) {
   not m.isAbstract() and
   exists(m.getBody())
 }
+
+// ---------------------------------------------------------------------------
+// Inlined stub-reaches-untrusted-sink for Q5.
+//
+// PR3's `binder_stub_reaches_sink` catalog row is emitted at sweep time
+// against a single AOSP tag (android-16.0.0_r4). For production runs the
+// catalog is correct and cheap. For per-CVE validation DBs at older
+// parent SHAs, the catalog's (file, function, lineno) tuples drift out
+// of sync with the DB's actual line numbers — `hasBinderStubSummaryRow`
+// silently returns empty and Q5 produces zero hits even when the bug
+// is present.
+//
+// This predicate derives the condition directly from the DB. No catalog
+// dependency, no version drift. Q5 calls this instead of consulting the
+// catalog row, eliminating the false-clean failure mode.
+// ---------------------------------------------------------------------------
+
+/**
+ * Holds if `e` is one of the path-construction sink shapes that count
+ * for Q5's "reaches a sink" condition. Mirrors PR3's `_TYPE_SINK_SHAPES`
+ * for the non-summary sink categories that carry an untrusted_params
+ * field in the catalog.
+ */
+private predicate q5InteriorSinkCall(Expr e) {
+  // new File(parent, child)
+  e instanceof ConstructorCall and
+  e.(ConstructorCall).getConstructedType().hasQualifiedName("java.io", "File") and
+  e.(ConstructorCall).getNumArgument() = 2
+  or
+  // ParcelFileDescriptor.open(file, mode)
+  exists(MethodCall mc | mc = e |
+    mc.getMethod().hasName("open") and
+    mc.getMethod().getDeclaringType().hasQualifiedName("android.os", "ParcelFileDescriptor")
+  )
+  or
+  // new FileInputStream(path)
+  e instanceof ConstructorCall and
+  e.(ConstructorCall).getConstructedType().hasQualifiedName("java.io", "FileInputStream")
+}
+
+/**
+ * Holds if `m` is a method on a `*.Stub` class whose body intra-
+ * procedurally reaches a path-construction sink call. Replacement for
+ * the catalog-driven `hasBinderStubSummaryRow` lookup in validation
+ * paths; production runs may still prefer the catalog hint for perf.
+ */
+predicate stubReachesUntrustedSink(Method m) {
+  isMethodOnExposedClass(m) and
+  extendsAidlStub(m.getDeclaringType()) and
+  exists(Expr sink |
+    sink.getEnclosingCallable() = m and
+    q5InteriorSinkCall(sink)
+  )
+}

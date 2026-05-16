@@ -38,6 +38,10 @@ from absp.codeql import EXTENSIONS_DIR, QUERIES_DIR
 from absp.codeql.build import _resolve_jdk, _codeql_bin
 from absp.codeql.run import parse_sarif
 from absp.codeql.validate import _write_wildcard_yaml, _remove_wildcard_yaml
+from absp.codeql.pathgraph import (
+    parse_pathgraph_sarif, parse_fix_diff,
+    accept_pathgraph, PathAcceptance,
+)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("smoke")
@@ -73,15 +77,18 @@ SMOKE_CVES: list[SmokeCVE] = [
         fix_sha="747431250612507e8289ae8eb1a56303e79ab678",
         sink_file="src/com/android/providers/media/MediaProvider.java",
     ),
-    # Q4 — frameworks/base
+    # Q4 — frameworks/base. CVE-2025-0097 (WindowManagerService.
+    # transferTouchGesture): adds Binder.getCallingUid() before
+    # clearCallingIdentity, threads UID through downstream methods.
+    # Replaces CVE-2025-48560 which was a Q5-shape, not Q4.
     SmokeCVE(
-        cve="CVE-2025-48560",
+        cve="CVE-2025-0097",
         query_id="Q4",
         project="platform/frameworks/base",
         project_dir="frameworks-base",
-        parent_sha="0da1ac9dda567d507bf31d79ec2df68964d3afe9",
-        fix_sha="ff8b0d46a53a8317b68f534ace4e43ee5b1538b3",
-        sink_file="services/accessibility/java/com/android/server/accessibility/AbstractAccessibilityServiceConnection.java",
+        parent_sha="7946586c33503bc383403faec48ffcea39e365ac",
+        fix_sha="a4a8fca641b0671a8c1d2bb3857dc5fc40d01704",
+        sink_file="services/core/java/com/android/server/wm/EmbeddedWindowController.java",
     ),
     # Q5 — AppOps in frameworks/base
     SmokeCVE(
@@ -220,31 +227,69 @@ def _build_db(source_root: Path, db_dest: Path) -> tuple[bool, float]:
     return True, elapsed
 
 
-_QUERY_FILES = {
-    "Q1": QUERIES_DIR / "Q1_path_injection.ql",
-    "Q4": QUERIES_DIR / "Q4_identity_clear_no_gate.ql",
-    "Q5": QUERIES_DIR / "Q5_stub_no_perm_check.ql",
-    "Q6": QUERIES_DIR / "Q6_cross_user_id_to_path.ql",
+# For Q6, both .ql files run and merge under one query_id (perf split).
+_QUERY_FILES: dict[str, list[Path]] = {
+    "Q1": [QUERIES_DIR / "Q1_path_injection.ql"],
+    "Q4": [QUERIES_DIR / "Q4_identity_clear_no_gate.ql"],
+    "Q5": [QUERIES_DIR / "Q5_stub_no_perm_check.ql"],
+    "Q6": [
+        QUERIES_DIR / "Q6a_string_package_to_path.ql",
+        QUERIES_DIR / "Q6b_int_user_to_path.ql",
+    ],
 }
 
 
 def _run_query(db_path: Path, query_id: str, sarif_out: Path) -> int:
-    """Run one Qn against db, return raw result count."""
-    ql = _QUERY_FILES[query_id]
-    cmd = [
-        _codeql_bin(), "database", "analyze", str(db_path),
-        str(ql),
-        "--format=sarif-latest",
-        "--output", str(sarif_out),
-        "--rerun",
-    ]
-    log.info("  analyze %s on %s", query_id, db_path.name)
-    t0 = time.monotonic()
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=5400)
-    elapsed = time.monotonic() - t0
-    if proc.returncode != 0:
-        log.warning("  analyze exit=%d: %s", proc.returncode, proc.stderr[-300:])
-    return len(parse_sarif(sarif_out, query_id))
+    """Run all .ql files for query_id against the DB, merge SARIFs.
+    Returns total raw result count across the .ql files."""
+    ql_files = _QUERY_FILES[query_id]
+    total_raw = 0
+    if len(ql_files) == 1:
+        out_files = [sarif_out]
+    else:
+        out_files = [sarif_out.with_name(f"{sarif_out.stem}_part{i}.sarif")
+                     for i in range(len(ql_files))]
+    for ql, out in zip(ql_files, out_files):
+        cmd = [
+            _codeql_bin(), "database", "analyze", str(db_path),
+            str(ql),
+            "--format=sarif-latest",
+            "--output", str(out),
+            "--rerun",
+        ]
+        log.info("  analyze %s (%s) on %s", query_id, ql.name, db_path.name)
+        t0 = time.monotonic()
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=5400)
+        elapsed = time.monotonic() - t0
+        if proc.returncode != 0:
+            log.warning("  analyze exit=%d: %s", proc.returncode, proc.stderr[-300:])
+        if out.exists():
+            total_raw += len(parse_sarif(out, query_id))
+
+    # Merge per-file SARIFs into the canonical output for downstream
+    # consumers (matches absp.codeql.run._merge_sarif_files behaviour).
+    if len(ql_files) > 1:
+        _merge_sarifs(out_files, sarif_out)
+    return total_raw
+
+
+def _merge_sarifs(inputs: list[Path], output: Path) -> None:
+    merged: dict | None = None
+    import json as _json
+    for p in inputs:
+        if not p.exists():
+            continue
+        try:
+            d = _json.loads(p.read_text())
+        except Exception:
+            continue
+        if merged is None:
+            merged = d
+            continue
+        for new_run, existing_run in zip(d.get("runs", []), merged.get("runs", [])):
+            existing_run.setdefault("results", []).extend(new_run.get("results") or [])
+    if merged is not None:
+        output.write_text(_json.dumps(merged))
 
 
 def _fix_touched_files(project: str, fix_sha: str) -> set[str]:
@@ -299,6 +344,11 @@ class SmokeResult:
     pre_build_seconds: float
     post_build_seconds: float
     error: str = ""
+    # PathGraph extras (Q1 only). Other queries leave these at 0/False.
+    pre_paths_at_buggy: int = 0
+    post_paths_at_sanitizer: int = 0
+    path_recall_pass: bool = False
+    path_clean_pass: bool = False
 
 
 def smoke_one(cve: SmokeCVE) -> SmokeResult:
@@ -343,10 +393,27 @@ def smoke_one(cve: SmokeCVE) -> SmokeResult:
     post_hit = _hit_at_sink_file(post_sarif, cve.query_id, cve.sink_file,
                                  fix_touched=fix_files)
 
+    # Q1: per-path acceptance via PathGraph (shared-sink CVEs need it).
+    pa: PathAcceptance | None = None
+    if cve.query_id == "Q1":
+        pre_paths = parse_pathgraph_sarif(pre_sarif)
+        post_paths = parse_pathgraph_sarif(post_sarif)
+        fd = parse_fix_diff(cve.project, cve.fix_sha)
+        pa = accept_pathgraph(pre_paths, post_paths, fd)
+        log.info("  PathGraph: pre=%d (%d at buggy lines)  "
+                 "post=%d (%d at sanitizer lines)  recall=%s clean=%s",
+                 pa.pre_paths_total, pa.pre_paths_at_buggy_line,
+                 pa.post_paths_total, pa.post_paths_at_sanitizer_line,
+                 pa.recall_pass, pa.clean_pass)
+
     return SmokeResult(
         cve.cve, cve.query_id,
         pre_n, pre_hit, post_n, post_hit,
         pre_t, post_t,
+        pre_paths_at_buggy=pa.pre_paths_at_buggy_line if pa else 0,
+        post_paths_at_sanitizer=pa.post_paths_at_sanitizer_line if pa else 0,
+        path_recall_pass=pa.recall_pass if pa else False,
+        path_clean_pass=pa.clean_pass if pa else False,
     )
 
 
@@ -377,14 +444,23 @@ def main():
         _remove_wildcard_yaml()
 
     print()
-    print("=" * 80)
+    print("=" * 90)
     print(f"{'CVE':<22s} {'Qn':<4s} {'pre_hits':>9s} {'pre_at_sink':>12s} "
-          f"{'post_hits':>10s} {'post_at_sink':>13s} {'build_min':>10s}")
-    print("=" * 80)
+          f"{'post_hits':>10s} {'post_at_sink':>13s} {'verdict':>10s}")
+    print("=" * 90)
     pass_count = 0
     for r in results:
-        ok_pre = r.pre_hit_at_sink
-        ok_post = (r.post_hits == 0) or (not r.post_hit_at_sink)
+        # Q1 uses PathGraph acceptance (per-path); other queries use the
+        # file-level hit_at_sink. Both are encoded into one verdict cell
+        # so the table is uniform.
+        if r.query_id == "Q1":
+            ok_pre = r.path_recall_pass
+            ok_post = r.path_clean_pass
+            verdict = f"R={'Y' if ok_pre else 'N'} C={'Y' if ok_post else 'N'}"
+        else:
+            ok_pre = r.pre_hit_at_sink
+            ok_post = (r.post_hits == 0) or (not r.post_hit_at_sink)
+            verdict = f"R={'Y' if ok_pre else 'N'} C={'Y' if ok_post else 'N'}"
         ok = ok_pre and ok_post and not r.error
         if ok:
             pass_count += 1
@@ -392,10 +468,13 @@ def main():
               f"{'YES' if r.pre_hit_at_sink else 'no':>12s} "
               f"{r.post_hits:>10d} "
               f"{'YES' if r.post_hit_at_sink else 'no':>13s} "
-              f"{(r.pre_build_seconds + r.post_build_seconds) / 60:>10.1f}"
+              f"{verdict:>10s}"
               + ("  " + r.error if r.error else ""))
-    print("=" * 80)
+    print("=" * 90)
     print(f"PASS: {pass_count}/{len(results)}  (need 4/4)")
+    print()
+    print("Verdict legend: R=pre-fix recall, C=post-fix clean. Q1 uses per-path "
+          "PathGraph; Q4/Q5/Q6 use file-level hit_at_sink.")
 
     out = SCRATCH / "smoke_results.json"
     out.write_text(json.dumps([r.__dict__ for r in results], indent=2,

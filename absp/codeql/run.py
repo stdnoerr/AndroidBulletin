@@ -27,13 +27,18 @@ from absp.db import store
 log = logging.getLogger(__name__)
 
 
-# Map query_id -> .ql file path. Q2/Q3 are reserved-unused — see
-# absp/codeql/__init__.py::RESERVED_QUERY_IDS for why.
-_QUERY_FILES = {
-    "Q1": QUERIES_DIR / "Q1_path_injection.ql",
-    "Q4": QUERIES_DIR / "Q4_identity_clear_no_gate.ql",
-    "Q5": QUERIES_DIR / "Q5_stub_no_perm_check.ql",
-    "Q6": QUERIES_DIR / "Q6_cross_user_id_to_path.ql",
+# Map query_id -> list of .ql files. Q6 is split into Q6a + Q6b for
+# perf reasons (int + String combined source set produced pathological
+# join plans on smaller DBs); both register under query_id='Q6'.
+# Q2/Q3 are reserved-unused.
+_QUERY_FILES: dict[str, list[Path]] = {
+    "Q1": [QUERIES_DIR / "Q1_path_injection.ql"],
+    "Q4": [QUERIES_DIR / "Q4_identity_clear_no_gate.ql"],
+    "Q5": [QUERIES_DIR / "Q5_stub_no_perm_check.ql"],
+    "Q6": [
+        QUERIES_DIR / "Q6a_string_package_to_path.ql",
+        QUERIES_DIR / "Q6b_int_user_to_path.ql",
+    ],
 }
 
 
@@ -84,46 +89,88 @@ def run_query(
     sarif_out: Path | None = None,
     timeout: int = 5400,
 ) -> tuple[Path, int, float]:
-    """Invoke `codeql database analyze` for ONE query. Returns SARIF path,
-    raw result count, elapsed seconds.
+    """Invoke `codeql database analyze` for the .ql file(s) backing
+    query_id. Returns the LAST SARIF path written, total raw result
+    count across all .ql files, and total elapsed seconds.
 
     Clears stale lock files before invocation; the previous run's SIGKILL
     can otherwise mask itself as "cache directory is already locked."
+
+    Q6 is split into Q6a + Q6b under one query_id — run_query iterates
+    over both files and concatenates results.
     """
     import time
-    ql_file = _QUERY_FILES.get(query_id)
-    if ql_file is None or not ql_file.exists():
-        raise FileNotFoundError(f"query file for {query_id} not found")
+    ql_files = _QUERY_FILES.get(query_id)
+    if not ql_files:
+        raise FileNotFoundError(f"no .ql files configured for {query_id}")
     if sarif_out is None:
         sarif_out = Path(tempfile.mkdtemp(prefix="absp-codeql-")) / f"{query_id}.sarif"
     sarif_out.parent.mkdir(parents=True, exist_ok=True)
 
     _clear_stale_db_locks(db_path)
 
-    cmd = [
-        _codeql_bin(), "database", "analyze", str(db_path),
-        str(ql_file),
-        "--format=sarif-latest",
-        "--output", str(sarif_out),
-        "--rerun",
-    ]
-    log.info("running: %s", " ".join(cmd))
-    t0 = time.monotonic()
-    try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
-    finally:
-        # Belt-and-braces: even on TimeoutExpired, leave the DB in a state
-        # ready for re-analyze.
-        _clear_stale_db_locks(db_path)
-    elapsed = time.monotonic() - t0
-    if proc.returncode != 0:
-        log.warning("codeql analyze exit=%d: %s", proc.returncode,
-                    proc.stderr.strip()[-1000:])
+    total_elapsed = 0.0
+    total_raw = 0
+    last_sarif = sarif_out
+    for i, ql in enumerate(ql_files):
+        if not ql.exists():
+            raise FileNotFoundError(f"query file not found: {ql}")
+        # When multiple .ql files back one query_id, write to per-file
+        # SARIF and merge later. Single-file queries write directly to
+        # sarif_out.
+        out = sarif_out if len(ql_files) == 1 else \
+              sarif_out.with_name(f"{sarif_out.stem}_part{i}.sarif")
+        cmd = [
+            _codeql_bin(), "database", "analyze", str(db_path),
+            str(ql),
+            "--format=sarif-latest",
+            "--output", str(out),
+            "--rerun",
+        ]
+        log.info("running: %s", " ".join(cmd))
+        t0 = time.monotonic()
+        try:
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        finally:
+            _clear_stale_db_locks(db_path)
+        total_elapsed += time.monotonic() - t0
+        if proc.returncode != 0:
+            log.warning("codeql analyze %s exit=%d: %s", ql.name,
+                        proc.returncode, proc.stderr.strip()[-500:])
+        if out.exists():
+            total_raw += _count_sarif_results(out)
+        last_sarif = out
 
-    n_raw = 0
-    if sarif_out.exists():
-        n_raw = _count_sarif_results(sarif_out)
-    return sarif_out, n_raw, elapsed
+    # If we wrote multiple per-file SARIFs, merge into the canonical
+    # sarif_out so downstream parse_sarif sees a single document.
+    if len(ql_files) > 1:
+        _merge_sarif_files(
+            [sarif_out.with_name(f"{sarif_out.stem}_part{i}.sarif")
+             for i in range(len(ql_files))],
+            sarif_out,
+        )
+
+    return sarif_out, total_raw, total_elapsed
+
+
+def _merge_sarif_files(inputs: list[Path], output: Path) -> None:
+    """Concatenate `results` arrays from multiple SARIF files into one
+    canonical SARIF document. Used for split queries (Q6a + Q6b)."""
+    merged: dict | None = None
+    for p in inputs:
+        if not p.exists():
+            continue
+        try:
+            d = json.loads(p.read_text())
+        except Exception:
+            continue
+        if merged is None:
+            merged = d
+            continue
+        for new_run, existing_run in zip(d.get("runs", []), merged.get("runs", [])):
+            existing_run.setdefault("results", []).extend(new_run.get("results") or [])
+    if merged is not None:
+        output.write_text(json.dumps(merged))
 
 
 def _count_sarif_results(sarif_path: Path) -> int:

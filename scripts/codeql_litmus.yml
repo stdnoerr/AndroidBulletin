@@ -81,15 +81,11 @@ queries:
       held_out: true
 
   Q4:
-    - cve: CVE-2025-48560
-      project: platform/frameworks/base
-      fix_sha: ff8b0d46a53a8317b68f534ace4e43ee5b1538b3
-      parent_sha: 0da1ac9dda567d507bf31d79ec2df68964d3afe9
-      sink_file: services/accessibility/java/com/android/server/accessibility/AbstractAccessibilityServiceConnection.java
-      sink_line: 0
-      gate_added: perm-check
-      held_out: false
-
+    # CVE-2025-0097 — WindowManagerService.transferTouchGesture. Textbook
+    # Q4 fix: captures Binder.getCallingUid() BEFORE the existing
+    # clearCallingIdentity, threads the captured UID through downstream
+    # methods that now check it. Replaces CVE-2025-48560 which was a
+    # Q5-shape (perm-check) miscategorised during initial mining.
     - cve: CVE-2025-0097
       project: platform/frameworks/base
       fix_sha: a4a8fca641b0671a8c1d2bb3857dc5fc40d01704

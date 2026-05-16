@@ -1,9 +1,17 @@
 /**
- * @name Q6: Caller-controlled userId/packageName flows into a path without cross-user gate
- * @description A method takes an int userId/profileId or String packageName
- *              parameter (matched by name regex), and that parameter flows
- *              into a catalog sink without an enforceCrossUserPermission or
- *              package-ownership verification on the same method.
+ * @name Q6a: Caller-controlled String packageName flows into a path without cross-user gate
+ * @description String parameter named `packageName` / `callingPackage` /
+ *              `pkg` / `pkgName` on an exposed method flows into a
+ *              catalog sink without an `enforceCrossUserPermission` /
+ *              `enforceShellPermissions` / `verifiesPackageOwnership`
+ *              gate.
+ *
+ *              Split from the original Q6 (perf detail): the int +
+ *              String combined source set produced pathological join
+ *              plans on smaller DBs. Both Q6a and Q6b emit candidates
+ *              under query_id='Q6'; the split is invisible to
+ *              downstream consumers.
+ *
  * @kind problem
  * @id absp/cross-user-id-to-path
  * @problem.severity warning
@@ -21,14 +29,6 @@ import lib.AttackSurface
 import lib.TrustGates
 
 /**
- * Holds if `p` is a userId-style integer parameter.
- */
-predicate isUserIdParameter(Parameter p) {
-  p.getType().hasName("int") and
-  p.getName().regexpMatch("(?i).*(userid|user|profileid|profile|userhandle)$")
-}
-
-/**
  * Holds if `p` is a packageName-style String parameter.
  */
 predicate isPackageNameParameter(Parameter p) {
@@ -36,12 +36,12 @@ predicate isPackageNameParameter(Parameter p) {
   p.getName().regexpMatch("(?i).*(packagename|callingpackage|pkg|pkgname)$")
 }
 
-private module Q6Config implements DataFlow::ConfigSig {
+private module Q6AConfig implements DataFlow::ConfigSig {
   predicate isSource(DataFlow::Node n) {
     exists(Parameter p |
       isExposedMethodParameter(p) and
       n.asParameter() = p and
-      (isUserIdParameter(p) or isPackageNameParameter(p))
+      isPackageNameParameter(p)
     )
   }
 
@@ -51,8 +51,6 @@ private module Q6Config implements DataFlow::ConfigSig {
       n.asExpr() = e
     )
     or
-    // Also accept argument-position sinks (the catalog row is the call
-    // itself; arguments are common flow endpoints).
     exists(MethodCall mc |
       isAnyCatalogSink(mc) and
       n.asExpr() = mc.getAnArgument()
@@ -73,11 +71,11 @@ private module Q6Config implements DataFlow::ConfigSig {
   }
 }
 
-module Q6Flow = TaintTracking::Global<Q6Config>;
+module Q6AFlow = TaintTracking::Global<Q6AConfig>;
 
 from DataFlow::Node source, DataFlow::Node sink
-where Q6Flow::flow(source, sink)
+where Q6AFlow::flow(source, sink)
 select sink,
-  "Q6: caller-controlled $@ flows into a catalog sink without cross-user " +
-  "or package-ownership gate.",
+  "Q6 (a): caller-controlled String $@ (packageName-shaped) flows into a " +
+  "catalog sink without cross-user / package-ownership gate.",
   source, source.toString()

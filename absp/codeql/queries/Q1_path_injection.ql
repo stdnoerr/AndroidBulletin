@@ -1,34 +1,25 @@
 /**
- * @name Q1: Path injection into a privileged file op
- * @description Two structural variants under one query:
+ * @name Q1: Path injection into a privileged file op (path-graph)
+ * @description Two structural variants in one PathGraph-emitting query:
  *
  *              Q1.a — direct path-construction sink. A formal parameter of
- *                     a method on a Stub or ContentProvider subclass
- *                     (String/Uri/CharSequence/int) flows into a catalog
- *                     row of type `new_File` / `path_resolve` / `paths_get`
- *                     without passing through any PathSanitizers::isSanitized
- *                     node.
+ *                     a method on a Stub or ContentProvider subclass flows
+ *                     into a `new_File` / `path_resolve` / `paths_get`
+ *                     catalog row without passing through a sanitizer.
  *
- *              Q1.b — ContentProvider override delegating one frame deeper.
- *                     The Uri parameter of an `openFile` / `openAssetFile`
- *                     / `openTypedAssetFile` override (catalog row of type
- *                     `content_provider_open_file`) flows, through one hop
- *                     into a same-class private helper, into a `new_File` /
- *                     `path_resolve` / `paths_get` sink. Gate suppression
- *                     fires on EITHER PathSanitizers::isSanitized OR
- *                     TrustGates::enforcesUriPermission anywhere on the
- *                     source-to-sink path.
+ *              Q1.b — ContentProvider override delegating into a same-
+ *                     PACKAGE helper. Uri parameter of an `openFile` /
+ *                     `openAssetFile` / `openTypedAssetFile` override
+ *                     flows, through multi-hop same-package calls, into
+ *                     a path-construction sink. Suppressed by either a
+ *                     sanitizer or a `enforcesUriPermission` gate.
  *
- *              Q2 / Q3 from the original brief are folded here — historical
- *              corpus fixes converge on the same gate set as Q1.a, so the
- *              consolidation costs no recall.
+ *              The two configs are MERGED here (single Global, single
+ *              PathGraph). Both variants produce edge-labelled paths so
+ *              the validate harness can match on (source_method,
+ *              sink_line) tuples derived from the calibration CVE patch.
  *
- *              The one-hop delegation rule is intentionally capped to the
- *              same declaring class. Chasing helpers across class boundaries
- *              is where the FP rate explodes; the inter-procedural path
- *              isn't worth the precision hit.
- *
- * @kind problem
+ * @kind path-problem
  * @id absp/path-injection
  * @problem.severity warning
  * @security-severity 7.5
@@ -46,22 +37,10 @@ import lib.TrustGates
 import lib.PathSanitizers
 
 // --------------------------------------------------------------------------
-// Predicates shared between Q1.a and Q1.b.
+// Sink shape: argument node of a path-construction catalog row.
 // --------------------------------------------------------------------------
 
-/**
- * The path-construction sink types that count as Q1 endpoints.
- */
-predicate isPathConstructionSinkType(string t) {
-  t = "new_File" or t = "path_resolve" or t = "paths_get"
-}
-
-/**
- * A DataFlow sink: the relevant argument of a catalog row whose type is
- * a path-construction sink.
- */
 predicate isPathSinkArg(DataFlow::Node n) {
-  // new File(parent, child)
   exists(ConstructorCall cc |
     cc.getConstructedType().hasQualifiedName("java.io", "File") and
     cc.getNumArgument() = 2 and
@@ -69,7 +48,6 @@ predicate isPathSinkArg(DataFlow::Node n) {
     n.asExpr() = cc.getArgument(1)
   )
   or
-  // Path.resolve(arg)
   exists(MethodCall mc |
     mc.getMethod().hasName("resolve") and
     mc.getMethod().getDeclaringType().hasQualifiedName("java.nio.file", "Path") and
@@ -77,7 +55,6 @@ predicate isPathSinkArg(DataFlow::Node n) {
     n.asExpr() = mc.getAnArgument()
   )
   or
-  // Paths.get(first, more...)
   exists(MethodCall mc |
     mc.getMethod().hasName("get") and
     mc.getMethod().getDeclaringType().hasQualifiedName("java.nio.file", "Paths") and
@@ -87,45 +64,9 @@ predicate isPathSinkArg(DataFlow::Node n) {
 }
 
 // --------------------------------------------------------------------------
-// Q1.a — direct path-construction from exposed-class parameter.
+// CP-open override + same-package helper hop primitives (Q1.b).
 // --------------------------------------------------------------------------
 
-private module Q1AConfig implements DataFlow::ConfigSig {
-  predicate isSource(DataFlow::Node n) {
-    exists(Parameter p |
-      isExposedMethodParameter(p) and
-      n.asParameter() = p and
-      (
-        p.getType().(RefType).hasQualifiedName("java.lang", "String") or
-        p.getType().(RefType).hasQualifiedName("java.lang", "CharSequence") or
-        p.getType().(RefType).hasQualifiedName("android.net", "Uri") or
-        // int parameters get string-formatted into paths for several
-        // historical bugs (userId, sessionId — see CVE-2025-48585).
-        p.getType().hasName("int")
-      )
-    )
-  }
-
-  predicate isSink(DataFlow::Node n) { isPathSinkArg(n) }
-
-  predicate isBarrier(DataFlow::Node n) { isSanitized(n) }
-}
-
-module Q1AFlow = TaintTracking::Global<Q1AConfig>;
-
-// --------------------------------------------------------------------------
-// Q1.b — ContentProvider override → one-hop same-class helper → path sink.
-// --------------------------------------------------------------------------
-
-/**
- * Holds if `m` is a ContentProvider open* override AND the catalog records
- * a `content_provider_open_file` row on its (file, line).
- *
- * Tolerates a 5-line window above the method signature because the PR3
- * sweep emits the start line of the matched span — for openFile rules
- * that's frequently the `@Override` annotation line, one above CodeQL's
- * `Method.getStartLine()` (which always reports the signature line).
- */
 predicate isCpOpenOverrideWithCatalogRow(Method m) {
   isContentProviderOpenOverride(m) and
   exists(string f, int ln |
@@ -136,19 +77,6 @@ predicate isCpOpenOverrideWithCatalogRow(Method m) {
   )
 }
 
-/**
- * Holds if `target` is a same-PACKAGE helper called from `source`.
- *
- * Bounded by Java package (not just same-class) because a Java package
- * is also a trust boundary — package-private helpers can't be reached
- * from outside the package, so the implementation is trust-equivalent
- * inside. Cross-package hops would cross a load-bearing trust boundary
- * and balloon FP rate.
- *
- * The dataflow engine's path-length bounding plus this package scope
- * keeps Q1.b's multi-hop reachable, no separate numeric depth-cap
- * needed at this layer.
- */
 predicate isSamePackageHelperCall(Method source, Method target, MethodCall call) {
   source = call.getEnclosingCallable() and
   target = call.getMethod() and
@@ -157,8 +85,25 @@ predicate isSamePackageHelperCall(Method source, Method target, MethodCall call)
   exists(target.getBody())
 }
 
-private module Q1BConfig implements DataFlow::ConfigSig {
+// --------------------------------------------------------------------------
+// Merged Q1.a + Q1.b config — one PathGraph for both.
+// --------------------------------------------------------------------------
+
+private module Q1Config implements DataFlow::ConfigSig {
   predicate isSource(DataFlow::Node n) {
+    // Q1.a source: any exposed-class parameter of an interesting type.
+    exists(Parameter p |
+      isExposedMethodParameter(p) and
+      n.asParameter() = p and
+      (
+        p.getType().(RefType).hasQualifiedName("java.lang", "String") or
+        p.getType().(RefType).hasQualifiedName("java.lang", "CharSequence") or
+        p.getType().(RefType).hasQualifiedName("android.net", "Uri") or
+        p.getType().hasName("int")
+      )
+    )
+    or
+    // Q1.b source: Uri parameter of a CP-open* override.
     exists(Method m, Parameter p |
       isCpOpenOverrideWithCatalogRow(m) and
       p = m.getAParameter() and
@@ -172,7 +117,9 @@ private module Q1BConfig implements DataFlow::ConfigSig {
   predicate isBarrier(DataFlow::Node n) {
     isSanitized(n)
     or
-    // UriPermission gate anywhere in the enclosing method suppresses Q1.b.
+    // UriPermission gate on the enclosing method suppresses Q1.b flows.
+    // Q1.a doesn't typically traverse openFile overrides, so this barrier
+    // only fires meaningfully on Q1.b paths.
     exists(Method m, MethodCall gate |
       m = n.getEnclosingCallable() and
       gate.getEnclosingCallable() = m and
@@ -181,20 +128,13 @@ private module Q1BConfig implements DataFlow::ConfigSig {
   }
 
   /**
-   * Multi-hop step from a method in the CP override's package to a
-   * helper in the same package. Scoped to the package containing the
-   * CP open* override; each hop must stay within that package.
+   * Q1.b's multi-hop step from any same-package method into a helper
+   * it directly calls. Scoped to the package containing the CP open*
+   * override; each hop must stay within that package.
    *
-   * MediaProvider's actual chain
-   *   openFile -> openFileCommon -> queryForFileInternal -> new File
-   * spans 3 same-package methods. The single-hop cap from the original
-   * brief missed all of these. Package boundary instead of class
-   * boundary preserves the trust-equivalence intuition (helpers inside
-   * a package are reachable only via the package's public API).
-   *
-   * Q1.a's source set is NOT widened here — only Q1.b uses this step.
-   * Q1.a relies on the default TaintTracking propagation, which is
-   * already tuned for direct sink reachability from Stub params.
+   * In practice this widens ONLY Q1.b's paths (Q1.a sources are Stub
+   * method parameters whose enclosing packages typically differ from
+   * the CP-open package, so this step doesn't add Q1.a edges).
    */
   predicate isAdditionalFlowStep(DataFlow::Node src, DataFlow::Node dst) {
     exists(MethodCall call, Method caller, Method helper, int i, Method opener |
@@ -207,29 +147,13 @@ private module Q1BConfig implements DataFlow::ConfigSig {
   }
 }
 
-module Q1BFlow = TaintTracking::Global<Q1BConfig>;
+module Q1Flow = TaintTracking::Global<Q1Config>;
 
-// --------------------------------------------------------------------------
-// Output — union of both variants. Tag in the message so triage can split.
-// --------------------------------------------------------------------------
+import Q1Flow::PathGraph
 
-/**
- * Holds if there's a Q1 flow of any variant from `source` to `sink`.
- * `variant` is "Q1.a" or "Q1.b"; `detail` is a one-line human note.
- */
-predicate q1Flow(DataFlow::Node source, DataFlow::Node sink, string variant, string detail) {
-  Q1AFlow::flow(source, sink) and
-  variant = "Q1.a" and
-  detail = "direct path-construction sink"
-  or
-  Q1BFlow::flow(source, sink) and
-  variant = "Q1.b" and
-  detail = "ContentProvider override delegates to one-hop helper"
-}
-
-from DataFlow::Node source, DataFlow::Node sink, string variant, string detail
-where q1Flow(source, sink, variant, detail)
-select sink,
-  "Q1 (" + variant + "): caller-supplied $@ flows into a path-construction sink " +
-  "(" + detail + ") with no sanitizer or URI-permission gate on path.",
-  source, source.toString()
+from Q1Flow::PathNode source, Q1Flow::PathNode sink
+where Q1Flow::flowPath(source, sink)
+select sink.getNode(), source, sink,
+  "Q1: caller-supplied $@ flows into a path-construction sink " +
+  "(no sanitizer or URI-permission gate on path).",
+  source.getNode(), source.getNode().toString()
