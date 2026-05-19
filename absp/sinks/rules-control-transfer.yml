@@ -1,0 +1,121 @@
+# Semgrep ruleset for the control_transfer sink catalog (PR 4.6).
+#
+# Bug class: trusted-caller initiation of a privileged execution or
+# input transfer across process/UID boundaries without verifying the
+# caller's authority. Distinct from file_uri (which validates input
+# shape) and state_mutation (which validates authority to write a
+# given state class).
+#
+# Patterns transcribed verbatim from the PR 4.6 brief §"Sink patterns"
+# section. Per the 2026-05-19 maintainer correction the rules are
+# unchanged from the original brief; only the queries / gate predicate
+# / classifier prompt got revised.
+#
+# Each rule emits metadata.sink_class='control_transfer' and a
+# sink_type recorded on the sink row. The sweep filters at Stage A by
+# enclosing-class kind (Stub / ContentProvider) and at Stage B by
+# Sonnet classifier.
+
+rules:
+  # 1. Touch / input transfer (CVE-2025-0097 family). The owner-uid
+  #    equality fix idiom anchors on these names.
+  - id: sink-input-transfer
+    languages: [java]
+    severity: INFO
+    message: "Touch / input transfer — caller-identity propagation required"
+    metadata:
+      sink_class: control_transfer
+      sink_type: input_transfer
+    pattern-either:
+      - pattern: $X.transferTouchGesture(...)
+      - pattern: $X.transferTouchFocus(...)
+      - pattern: $X.transferTouchInputToken(...)
+      - pattern: $X.transferToHost(...)
+      - pattern: $X.transferToEmbedded(...)
+      - pattern: $X.transferFromHost(...)
+
+  # 2. Direct input event injection (CVE-2024-0038 family). Receivers
+  #    are AccessibilityManagerService / InputManagerService Stubs.
+  - id: sink-input-injection
+    languages: [java]
+    severity: INFO
+    message: "Input event injection — INJECT_EVENTS or named trust helper"
+    metadata:
+      sink_class: control_transfer
+      sink_type: input_injection
+    pattern-either:
+      - pattern: $X.injectInputEvent(...)
+      - pattern: $X.injectInputEventToInputFilter(...)
+      - pattern: $X.dispatchInputEvent(...)
+      - pattern: $X.setInputFilter(...)
+      - pattern: $X.setObservedMotionEventSources(...)
+
+  # 3. Activity start under a caller identity (CVE-2025-48627 family).
+  - id: sink-activity-start-privileged
+    languages: [java]
+    severity: INFO
+    message: "Privileged activity start — caller authority required"
+    metadata:
+      sink_class: control_transfer
+      sink_type: activity_start
+    pattern-either:
+      - pattern: $X.startActivityAsUser(...)
+      - pattern: $X.startActivityAsCaller(...)
+      - pattern: $X.startNextMatchingActivity(...)
+      - pattern: $X.startActivityWithConfig(...)
+      - pattern: $X.startActivityFromRecents(...)
+
+  # 4. PendingIntent flag override / immutability bypass (CVE-2023-20918).
+  - id: sink-pending-intent-flags
+    languages: [java]
+    severity: INFO
+    message: "PendingIntent dispatch / flag override"
+    metadata:
+      sink_class: control_transfer
+      sink_type: pending_intent_override
+    pattern-either:
+      - pattern: $X.setPendingIntentLaunchFlags(...)
+      - pattern: PendingIntent.send($CTX, $CODE, $INTENT, $FLAGS, ...)
+      - pattern: $PI.send($CTX, $CODE, $INTENT, $FLAGS, ...)
+
+  # 5. Process lifecycle (CVE-2023-21266 family). killBackgroundProcesses
+  #    + killUid + family.
+  - id: sink-process-kill
+    languages: [java]
+    severity: INFO
+    message: "Process kill — composite caller-authority gate required"
+    metadata:
+      sink_class: control_transfer
+      sink_type: process_kill
+    pattern-either:
+      - pattern: $X.killBackgroundProcesses(...)
+      - pattern: $X.killAllBackgroundProcesses(...)
+      - pattern: $X.killUid(...)
+      - pattern: $X.killApplicationProcess(...)
+      - pattern: $X.forceStopPackage(...)
+
+  # 6. User-switch / cross-user control.
+  - id: sink-user-switch
+    languages: [java]
+    severity: INFO
+    message: "User switch / lifecycle — caller authority required"
+    metadata:
+      sink_class: control_transfer
+      sink_type: user_switch
+    pattern-either:
+      - pattern: $X.switchUser(...)
+      - pattern: $X.stopUser(...)
+      - pattern: $X.unlockUser(...)
+
+  # 7. Broadcast send on behalf of caller.
+  - id: sink-broadcast-as-user
+    languages: [java]
+    severity: INFO
+    message: "Cross-user broadcast send — caller authority required"
+    metadata:
+      sink_class: control_transfer
+      sink_type: broadcast_as_user
+    pattern-either:
+      - pattern: $X.sendBroadcastAsUser(...)
+      - pattern: $X.sendOrderedBroadcastAsUser(...)
+      - pattern: $X.sendStickyBroadcastAsUser(...)

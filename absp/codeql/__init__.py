@@ -36,16 +36,22 @@ DB_ROOT = Path("data") / "codeql"
 # (Q3) converge on the same gate set as Q1's, so Q1 was widened to cover both
 # instead of splitting the bug class. Q2/Q3 IDs may be claimed by future
 # bug classes that don't fit Q1's shape.
-QUERY_IDS = ("Q1", "Q4", "Q5", "Q6", "SM1")
+QUERY_IDS = ("Q1", "Q4", "Q5", "Q6", "SM1", "CT1")
 RESERVED_QUERY_IDS = ("Q2", "Q3")
 
 # Slug -> code mapping, for normalize_query_id round-tripping.
 QUERY_SLUGS = {
-    "path-injection":              "Q1",
-    "clear-identity-no-auth":      "Q4",
-    "stub-no-perm-check":          "Q5",
-    "cross-user-id-to-path":       "Q6",
+    "path-injection":                       "Q1",
+    "clear-identity-no-auth":               "Q4",
+    "stub-no-perm-check":                   "Q5",
+    "cross-user-id-to-path":                "Q6",
     # PR4.5
-    "state-write-no-gate":         "SM1",
-    "state-write-no-perm":         "SM1",   # legacy slug pre-collapse
+    "state-write-no-gate":                  "SM1",
+    "state-write-no-perm":                  "SM1",   # legacy slug pre-collapse
+    # PR4.6
+    "control-transfer-no-caller-consumption": "CT1",
+    # legacy slugs from the pre-revision brief — fold to CT1
+    "transfer-input-no-uid":                "CT1",
+    "start-activity-for-caller-unverified": "CT1",
+    "pending-intent-flag-override":         "CT1",
 }

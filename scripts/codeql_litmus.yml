@@ -250,3 +250,73 @@ queries:
       sink_line: 0
       gate_added: enforceNotIsolatedCaller + isSdkSandboxUid rejection
       held_out: true
+
+  # ---------------------------------------------------------------------------
+  # PR 4.6 control_transfer calibration (revised 2026-05-19 by maintainer).
+  # Single query CT1 with a unified `isCallerIdentityConsumed` gate
+  # predicate. The five gate idioms below are transcribed from the
+  # verified fix `+` lines (CT correction message, 2026-05-19); per the
+  # revision, drop CVE-2024-0025 (not verified). CT1 acceptance per
+  # criterion #6 revised form: at least one ungated CT1 hit in fix-touched
+  # file pre-fix, and same (file, function) does NOT appear in post-fix
+  # (function-level diff, same as SM1).
+  # ---------------------------------------------------------------------------
+
+  CT1:
+    # CVE-2025-0097 — EmbeddedWindowController.transferToHost / transferToEmbedded
+    # Idiom: uid-capture + sink-arg propagation + owner-uid equality check.
+    - cve: CVE-2025-0097
+      project: platform/frameworks/base
+      fix_sha: a4a8fca641b0671a8c1d2bb3857dc5fc40d01704
+      parent_sha: 7946586c33503bc383403faec48ffcea39e365ac
+      sink_file: services/core/java/com/android/server/wm/EmbeddedWindowController.java
+      sink_line: 0
+      gate_added: uid-capture + propagate-to-sink-arg + owner-uid equality
+      held_out: false
+
+    # CVE-2024-0038 — AccessibilityManagerService.injectInputEventToInputFilter
+    # Idiom: enforceCallingPermission(INJECT_EVENTS) + named trust helper.
+    - cve: CVE-2024-0038
+      project: platform/frameworks/base
+      fix_sha: 3e88d987235f5a2acd50a9b6bad78dbbf39cb079
+      parent_sha: a8fb9fe93efdebc4145e00934f42c91742f328de
+      sink_file: services/accessibility/java/com/android/server/accessibility/AccessibilityManagerService.java
+      sink_line: 0
+      gate_added: enforceCallingPermission + throwIfCalledByNotTrustedUidLocked
+      held_out: false
+
+    # CVE-2025-48627 — ActivityTaskManagerService.startNextMatchingActivity
+    # Idiom: uid-capture + propagate-to-builder-setter (setRealCallingUid).
+    # No perm check added — the gate IS the propagation.
+    - cve: CVE-2025-48627
+      project: platform/frameworks/base
+      fix_sha: d34ae40f870d4362a069940a035a4d58a536a231
+      parent_sha: b2d5ed9554e7d3357bd1c1da98d00723d75a3bf6
+      sink_file: services/core/java/com/android/server/wm/ActivityTaskManagerService.java
+      sink_line: 0
+      gate_added: uid-capture + propagate-to-setRealCalling{Uid,Pid}
+      held_out: false
+
+    # CVE-2023-21266 — AMS.killBackgroundProcesses / killAllBackgroundProcesses
+    # Idiom: composite OR gate: checkPermission(FORCE_STOP_PACKAGES,pid,uid)
+    # || UserHandle.isCore(uid) || proc.info.isSystemApp() || appId match.
+    - cve: CVE-2023-21266
+      project: platform/frameworks/base
+      fix_sha: fa94ce5c7738e449cb6bd68c77af4858018e49e0
+      parent_sha: ce040d5f557f9ae239346e8611c1f7f44410546c
+      sink_file: services/core/java/com/android/server/am/ActivityManagerService.java
+      sink_line: 0
+      gate_added: composite OR (checkPermission + isCore + isSystemApp + appId)
+      held_out: false
+
+    # Held-out — over-fit detector. CVE-2023-20918 PendingIntentRecord.send,
+    # named-caller-predicate idiom (mAtmInternal.isCallerRecents). Note the
+    # brief said SystemUI; the verified patch uses Recents.
+    - cve: CVE-2023-20918
+      project: platform/frameworks/base
+      fix_sha: 16c604aa7c253ce5cf075368a258c0b21386160d
+      parent_sha: bb1009673650778cd597bda1cd73fb352d6cc680
+      sink_file: services/core/java/com/android/server/am/PendingIntentRecord.java
+      sink_line: 0
+      gate_added: isCallerRecents named-caller-predicate
+      held_out: true

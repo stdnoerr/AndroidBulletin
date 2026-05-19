@@ -158,6 +158,20 @@ SINK_CLASS_CONFIGS: dict[str, SinkClassConfig] = {
             "sink-runtime-perm": "runtime_perm_write",
         },
     ),
+    "control_transfer": SinkClassConfig(
+        name="control_transfer",
+        rules_file=_PKG_DIR / "rules-control-transfer.yml",
+        prompt_file=_PKG_DIR / "classifier_prompts" / "control_transfer.md",
+        rule_to_type={
+            "sink-input-transfer": "input_transfer",
+            "sink-input-injection": "input_injection",
+            "sink-activity-start-privileged": "activity_start",
+            "sink-pending-intent-flags": "pending_intent_override",
+            "sink-process-kill": "process_kill",
+            "sink-user-switch": "user_switch",
+            "sink-broadcast-as-user": "broadcast_as_user",
+        },
+    ),
 }
 
 

@@ -44,6 +44,10 @@ _QUERY_FILES: dict[str, list[Path]] = {
     ],
     # PR4.5 state_mutation catalog
     "SM1": [QUERIES_DIR / "state_mutation" / "SM1_state_write_no_gate.ql"],
+    # PR4.6 control_transfer catalog
+    "CT1": [
+        QUERIES_DIR / "control_transfer" / "CT1_caller_identity_not_consumed.ql",
+    ],
 }
 
 

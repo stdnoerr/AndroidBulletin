@@ -14,6 +14,11 @@ data/aosp/
 data/clones/
 data/codeql/
 data/calibration_scratch/
+
+# Synthetic CodeQL fixture DB — built on demand by
+# tests/test_control_transfer_gates.py, never committed.
+tests/fixtures/control_transfer/db/
+tests/fixtures/control_transfer/gate_results.bqrs
 data/query_validation_*.md
 data/*.log
 
@@ -35,3 +40,6 @@ absp/poc/templates/*/build/
 # Inter-agent briefs — local plan files handed off to the implementing agent
 absp/sinks/.briefs/
 absp/codeql/.briefs/
+
+# Per-session Claude state.
+.claude/scheduled_tasks.lock

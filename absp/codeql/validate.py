@@ -43,6 +43,21 @@ log = logging.getLogger(__name__)
 DEFAULT_MANIFEST = Path("scripts") / "codeql_litmus.yml"
 DEFAULT_REPORT_DIR = Path("data")
 CLONES_ROOT = Path("data") / "clones"
+SCRATCH_DIR = Path("data") / "calibration_scratch"
+
+
+def _cached_sarif_path(cve_id: str, query_id: str, phase: str) -> Path:
+    """Per-(cve, query, phase) SARIF cache. validate_one writes here at
+    the end of every run; on a subsequent run with the same key the
+    cache short-circuits the analyze pass."""
+    return SCRATCH_DIR / f"sarif_{cve_id}_{phase}_{query_id}.sarif"
+
+
+def _cached_pre_db_path(cve_id: str) -> Path:
+    """Per-CVE pre.db cache. Only the pre-fix DB is cached — post-fix
+    uses either the shared production DB or a per-CVE rebuild. Pre-fix
+    must be per-CVE because parent_sha is unique to the bug."""
+    return SCRATCH_DIR / f"db_{cve_id}_pre"
 
 # Wildcard YAML lives inside extensions/ so the qlpack picks it up via the
 # dataExtensions glob. Removed after every validate run; presence during
@@ -122,8 +137,172 @@ def _select_corpus(
 # git archive + per-project DB build
 # ---------------------------------------------------------------------------
 
+# The production tag whose DB at data/codeql/<tag>/ doubles as the
+# "fix-applied reference" for any calibration CVE whose fix is already
+# an ancestor of the tag. Per the 2026-05-19 maintainer suggestion this
+# halves DB-build cost for the common case: pre-fix DBs are unique per
+# CVE (the bug only exists in that one parent state), but post-fix is
+# the same state for every CVE whose fix has landed by the production
+# tag, so we reuse the production DB instead of re-extracting per CVE.
+#
+# Override per-call with `validate_one(..., production_tag=...)`.
+PRODUCTION_TAG = "android-16.0.0_r4"
+
+# Only this project is fully extracted into the production DB by the
+# current data/aosp/ layout. CVEs in other projects (e.g.
+# packages/providers/MediaProvider) fall back to per-CVE post-fix
+# builds; extending the production DB to cover more projects would
+# extend this list.
+PRODUCTION_DB_PROJECTS = ("platform/frameworks/base",)
+
+
 def _project_clone_path(project: str) -> Path:
     return CLONES_ROOT / (project.replace("/", "_") + ".git")
+
+
+def _git_env() -> dict[str, str]:
+    """Env for git subprocess calls used by the helpers below. Disables
+    promisor lazy-fetch so a typo'd or otherwise-missing SHA fails
+    in milliseconds instead of triggering a 50-second HTTP fetch
+    against an AOSP partial-clone remote."""
+    env = os.environ.copy()
+    env["GIT_NO_LAZY_FETCH"] = "1"
+    return env
+
+
+def _project_tag_sha(project: str, tag: str) -> str | None:
+    """Resolve `tag` to a full SHA in `project`'s local clone, or None
+    when the clone or the tag is missing."""
+    clone = _project_clone_path(project)
+    if not clone.exists():
+        return None
+    proc = subprocess.run(
+        ["git", f"--git-dir={clone}", "rev-parse", tag],
+        env=_git_env(),
+        capture_output=True, text=True, check=False,
+    )
+    if proc.returncode != 0:
+        return None
+    sha = proc.stdout.strip()
+    return sha or None
+
+
+def _sha_exists_in_clone(project: str, sha: str) -> bool:
+    """Fast O(1) existence check. `git cat-file -e <sha>` resolves the
+    object in the pack index (returncode 0) or fails immediately
+    (returncode 1). `GIT_NO_LAZY_FETCH=1` is required because AOSP
+    clones are typically partial-clone promisors; without it, a
+    missing SHA triggers a 50-second HTTP fetch."""
+    clone = _project_clone_path(project)
+    if not clone.exists():
+        return False
+    proc = subprocess.run(
+        ["git", f"--git-dir={clone}", "cat-file", "-e", sha],
+        env=_git_env(),
+        capture_output=True, check=False,
+    )
+    return proc.returncode == 0
+
+
+def _fix_is_ancestor_of(project: str, fix_sha: str, ref_sha: str) -> bool:
+    """True iff `fix_sha` is reachable from `ref_sha` — i.e. the fix
+    has already been merged at `ref_sha`. Both SHAs are pre-checked
+    with `cat-file -e` so a typo'd SHA short-circuits in <10 ms."""
+    if not _sha_exists_in_clone(project, fix_sha):
+        return False
+    if not _sha_exists_in_clone(project, ref_sha):
+        return False
+    clone = _project_clone_path(project)
+    proc = subprocess.run(
+        ["git", f"--git-dir={clone}", "merge-base", "--is-ancestor",
+         fix_sha, ref_sha],
+        env=_git_env(),
+        capture_output=True, check=False,
+    )
+    return proc.returncode == 0
+
+
+def _commit_author_date(project: str, sha: str) -> dt.datetime | None:
+    """Return the ISO-8601 author-date of `sha`, or None if unresolvable.
+
+    Author-date (not commit-date) is what we want for cherry-pick
+    detection: cherry-picked AOSP security patches keep the original
+    author-date but get a fresh commit-date when re-applied on the
+    release branch.
+    """
+    if not _sha_exists_in_clone(project, sha):
+        return None
+    clone = _project_clone_path(project)
+    proc = subprocess.run(
+        ["git", f"--git-dir={clone}", "log", "-1", "--format=%aI", sha],
+        env=_git_env(),
+        capture_output=True, text=True, check=False,
+    )
+    if proc.returncode != 0:
+        return None
+    s = proc.stdout.strip()
+    if not s:
+        return None
+    try:
+        return dt.datetime.fromisoformat(s)
+    except ValueError:
+        return None
+
+
+# Default cherry-pick acceptance margin. AOSP's bulletin cadence is
+# monthly, so a 30-day window is comfortably wider than the realistic
+# embargo-to-cherry-pick lag.
+CHERRY_PICK_MARGIN_DAYS = 30
+
+
+def _fix_in_tree_at(project: str, fix_sha: str, tag: str,
+                    *, margin_days: int = CHERRY_PICK_MARGIN_DAYS) -> bool:
+    """True iff `fix_sha`'s semantic change is already in the tree at
+    `tag`. Two routes:
+      1. Strict ancestry: `fix_sha` is a direct ancestor of `tag`'s SHA.
+      2. Cherry-pick heuristic: `fix_sha`'s author-date precedes
+         `tag`'s author-date by at least `margin_days`.
+
+    AOSP security fixes commonly land on a security branch then get
+    cherry-picked into release tags with a *different* commit SHA but
+    the same author-date, so strict ancestry alone misses them.
+    """
+    tag_sha = _project_tag_sha(project, tag)
+    if tag_sha is None:
+        return False
+    if _fix_is_ancestor_of(project, fix_sha, tag_sha):
+        return True
+    fix_date = _commit_author_date(project, fix_sha)
+    tag_date = _commit_author_date(project, tag_sha)
+    if fix_date is None or tag_date is None:
+        return False
+    return (tag_date - fix_date).days >= margin_days
+
+
+def _shared_post_db_for(
+    cve: "CalibrationCVE",
+    production_tag: str = PRODUCTION_TAG,
+) -> Path | None:
+    """Return the production DB path if it can substitute for `cve`'s
+    per-CVE post-fix DB, else None.
+
+    Substitution is safe when:
+      - the CVE's project is covered by the production DB layout, AND
+      - the production DB exists locally, AND
+      - the CVE's fix is in the tree at `production_tag` (either as a
+        direct ancestor or via the author-date cherry-pick heuristic).
+
+    When None is returned, `validate_one` falls back to the historical
+    per-CVE checkout+build path.
+    """
+    if cve.project not in PRODUCTION_DB_PROJECTS:
+        return None
+    db_path = DB_ROOT / production_tag
+    if not db_path.exists():
+        return None
+    if not _fix_in_tree_at(cve.project, cve.fix_sha, production_tag):
+        return None
+    return db_path
 
 
 def _checkout_into(project: str, sha: str, dest: Path) -> bool:
@@ -152,7 +331,15 @@ def _checkout_into(project: str, sha: str, dest: Path) -> bool:
 
 def _build_db(source_root: Path, dest: Path,
               jdk_path: Path | None = None) -> bool:
-    """Tiny per-project DB. No autobuild, no Maven."""
+    """Tiny per-project DB. No autobuild, no Maven.
+
+    Parallelism + RAM are configurable via env vars:
+      ABSP_CODEQL_THREADS   default 0 ("one thread per core")
+      ABSP_CODEQL_RAM_MB    default 8192 (8 GB)
+    The Java NoBuild extractor itself is largely single-threaded, but
+    `--threads`/`--ram` still benefits the TRAP-import finalisation
+    step (10-20% on typical AOSP per-project DBs).
+    """
     from absp.codeql.build import _resolve_jdk, _codeql_bin
     env = os.environ.copy()
     jdk = jdk_path or _resolve_jdk()
@@ -163,10 +350,14 @@ def _build_db(source_root: Path, dest: Path,
     if flag not in env.get("JAVA_TOOL_OPTIONS", ""):
         env["JAVA_TOOL_OPTIONS"] = (env.get("JAVA_TOOL_OPTIONS", "")
                                     + " " + flag).strip()
+    threads = os.environ.get("ABSP_CODEQL_THREADS", "0")
+    ram_mb = os.environ.get("ABSP_CODEQL_RAM_MB", "8192")
     cmd = [
         _codeql_bin(), "database", "create", str(dest),
         "--language=java", "--build-mode=none",
         f"--source-root={source_root}",
+        f"--threads={threads}",
+        f"--ram={ram_mb}",
         "--overwrite",
     ]
     try:
@@ -198,11 +389,19 @@ _WILDCARD_STATE_MUT_SINK_TYPES = (
     "runtime_perm_write",
 )
 
+_WILDCARD_CONTROL_TRANSFER_SINK_TYPES = (
+    "input_transfer", "input_injection", "activity_start",
+    "pending_intent_override", "process_kill", "user_switch",
+    "broadcast_as_user",
+)
+
 
 def _write_wildcard_yaml() -> None:
-    """Add wildcard catalog rows so Q1..Q6 and SM1 fall back to AST-shape
-    match. Sinks.qll::isCatalogRowOfType + StateMutationSinks.qll::
-    isStateMutationCatalogRow both recognise file="*", lineno=0."""
+    """Add wildcard catalog rows so Q1..Q6, SM1, and CT1 fall back to
+    AST-shape match. Sinks.qll::isCatalogRowOfType,
+    StateMutationSinks.qll::isStateMutationCatalogRow, and
+    ControlTransferSinks.qll::isControlTransferCatalogRow all recognise
+    the file="*", lineno=0 wildcard tuple."""
     payload = {
         "extensions": [
             {
@@ -218,6 +417,14 @@ def _write_wildcard_yaml() -> None:
                 "data": [
                     ["*", 0, t, "", "", "high"]
                     for t in _WILDCARD_STATE_MUT_SINK_TYPES
+                ],
+            },
+            {
+                "addsTo": {"pack": "absp/codeql",
+                           "extensible": "controlTransferSink"},
+                "data": [
+                    ["*", 0, t, "", "", "high"]
+                    for t in _WILDCARD_CONTROL_TRANSFER_SINK_TYPES
                 ],
             },
         ],
@@ -267,6 +474,8 @@ def _run_query_on_db(db_path: Path, query_id: str,
             "--format=sarif-latest",
             "--output", str(per_file),
             "--rerun",
+            f"--threads={os.environ.get('ABSP_CODEQL_THREADS', '0')}",
+            f"--ram={os.environ.get('ABSP_CODEQL_RAM_MB', '8192')}",
         ]
         try:
             proc = subprocess.run(cmd, capture_output=True, text=True,
@@ -311,62 +520,111 @@ def validate_one(
     *,
     workspace: Path | None = None,
     keep_workspace: bool = False,
+    production_tag: str = PRODUCTION_TAG,
 ) -> CVEValidationResult:
-    """Build pre- and post-fix DBs scoped to one project, run Qn, classify."""
+    """Build pre-fix DB scoped to one project, optionally reuse the
+    production DB as the post-fix reference, run Qn against each, and
+    classify.
+
+    Pre-fix is always per-CVE — the parent_sha state is unique to the
+    bug. Post-fix may reuse `data/codeql/<production_tag>/` when the
+    fix has already been merged at that tag (see `_shared_post_db_for`);
+    that halves DB-build time for the common case.
+
+    Cache layers (skip work that's already done):
+      - Per-phase SARIF cache at `data/calibration_scratch/`. If both
+        pre and post SARIFs are cached, the entire CVE is skipped and
+        the result is reconstructed from the cached findings.
+      - Per-CVE pre.db cache at `data/calibration_scratch/db_<cve>_pre/`.
+        If present, the pre-fix checkout + extraction step is skipped.
+    """
     workspace = workspace or Path(tempfile.mkdtemp(prefix=f"absp-cqval-{cve.cve}-"))
-    pre_root = workspace / "pre"
-    post_root = workspace / "post"
-    pre_db = workspace / "pre.db"
-    post_db = workspace / "post.db"
-    pre_sarif = workspace / f"pre_{query_id}.sarif"
-    post_sarif = workspace / f"post_{query_id}.sarif"
+    workspace_pre_sarif = workspace / f"pre_{query_id}.sarif"
+    workspace_post_sarif = workspace / f"post_{query_id}.sarif"
 
-    if not _checkout_into(cve.project, cve.parent_sha, pre_root):
-        return CVEValidationResult(
-            cve=cve.cve, query_id=query_id, held_out=cve.held_out,
-            pre_fix_hits=-1, pre_fix_hit_at_sink=False,
-            post_fix_hits=-1, post_fix_hit_at_sink=False,
-            error=f"checkout parent_sha failed",
-        )
-    if not _checkout_into(cve.project, cve.fix_sha, post_root):
-        return CVEValidationResult(
-            cve=cve.cve, query_id=query_id, held_out=cve.held_out,
-            pre_fix_hits=-1, pre_fix_hit_at_sink=False,
-            post_fix_hits=-1, post_fix_hit_at_sink=False,
-            error="checkout fix_sha failed",
-        )
+    cache_pre_sarif = _cached_sarif_path(cve.cve, query_id, "pre")
+    cache_post_sarif = _cached_sarif_path(cve.cve, query_id, "post")
 
-    if not _build_db(pre_root, pre_db):
-        return CVEValidationResult(
-            cve=cve.cve, query_id=query_id, held_out=cve.held_out,
-            pre_fix_hits=-1, pre_fix_hit_at_sink=False,
-            post_fix_hits=-1, post_fix_hit_at_sink=False,
-            error="pre-fix DB build failed",
-        )
-    if not _build_db(post_root, post_db):
-        return CVEValidationResult(
-            cve=cve.cve, query_id=query_id, held_out=cve.held_out,
-            pre_fix_hits=-1, pre_fix_hit_at_sink=False,
-            post_fix_hits=-1, post_fix_hit_at_sink=False,
-            error="post-fix DB build failed",
-        )
+    # ---- Pre-fix side ----
+    if cache_pre_sarif.exists():
+        log.info("CVE %s: reusing cached pre SARIF at %s",
+                 cve.cve, cache_pre_sarif)
+        pre_paths = [cache_pre_sarif]
+        pre_n = len(parse_sarif(cache_pre_sarif, query_id))
+    else:
+        cached_pre_db = _cached_pre_db_path(cve.cve)
+        if (cached_pre_db / "codeql-database.yml").exists():
+            log.info("CVE %s: reusing cached pre.db at %s",
+                     cve.cve, cached_pre_db)
+            pre_db: Path = cached_pre_db
+        else:
+            pre_root = workspace / "pre"
+            pre_db = workspace / "pre.db"
+            if not _checkout_into(cve.project, cve.parent_sha, pre_root):
+                return CVEValidationResult(
+                    cve=cve.cve, query_id=query_id, held_out=cve.held_out,
+                    pre_fix_hits=-1, pre_fix_hit_at_sink=False,
+                    post_fix_hits=-1, post_fix_hit_at_sink=False,
+                    error="checkout parent_sha failed",
+                )
+            if not _build_db(pre_root, pre_db):
+                return CVEValidationResult(
+                    cve=cve.cve, query_id=query_id, held_out=cve.held_out,
+                    pre_fix_hits=-1, pre_fix_hit_at_sink=False,
+                    post_fix_hits=-1, post_fix_hit_at_sink=False,
+                    error="pre-fix DB build failed",
+                )
+        pre_n, pre_paths = _run_query_on_db(pre_db, query_id, workspace_pre_sarif)
 
-    pre_n, pre_paths = _run_query_on_db(pre_db, query_id, pre_sarif)
-    post_n, post_paths = _run_query_on_db(post_db, query_id, post_sarif)
+    # ---- Post-fix side ----
+    if cache_post_sarif.exists():
+        log.info("CVE %s: reusing cached post SARIF at %s",
+                 cve.cve, cache_post_sarif)
+        post_paths = [cache_post_sarif]
+        post_n = len(parse_sarif(cache_post_sarif, query_id))
+    else:
+        # Prefer the shared production DB so we skip the 25-35-min
+        # full-source re-extraction at fix_sha.
+        shared_post = _shared_post_db_for(cve, production_tag=production_tag)
+        if shared_post is not None:
+            log.info("CVE %s: reusing production DB at %s as post-fix reference",
+                     cve.cve, shared_post)
+            post_db: Path = shared_post
+        else:
+            log.info("CVE %s: production DB not applicable, falling back to "
+                     "per-CVE post.db build", cve.cve)
+            post_root = workspace / "post"
+            post_db = workspace / "post.db"
+            if not _checkout_into(cve.project, cve.fix_sha, post_root):
+                return CVEValidationResult(
+                    cve=cve.cve, query_id=query_id, held_out=cve.held_out,
+                    pre_fix_hits=-1, pre_fix_hit_at_sink=False,
+                    post_fix_hits=-1, post_fix_hit_at_sink=False,
+                    error="checkout fix_sha failed",
+                )
+            if not _build_db(post_root, post_db):
+                return CVEValidationResult(
+                    cve=cve.cve, query_id=query_id, held_out=cve.held_out,
+                    pre_fix_hits=-1, pre_fix_hit_at_sink=False,
+                    post_fix_hits=-1, post_fix_hit_at_sink=False,
+                    error="post-fix DB build failed",
+                )
+        post_n, post_paths = _run_query_on_db(post_db, query_id, workspace_post_sarif)
     pre_hit = _hit_at_sink_file(pre_paths, query_id, cve.sink_file, cve.sink_line)
     post_hit = _hit_at_sink_file(post_paths, query_id, cve.sink_file, cve.sink_line)
 
-    # Persist SARIFs out of the workspace before cleanup so the per-CVE
-    # finding set survives for post-hoc spot-checks. The validate run's
-    # markdown report only carries booleans; the raw SARIFs let the
-    # maintainer eyeball (file, function) overlap for the (file, function)
-    # acceptance flavour without re-running the full smoke.
-    SARIF_KEEP_DIR = Path("data") / "calibration_scratch"
-    SARIF_KEEP_DIR.mkdir(parents=True, exist_ok=True)
-    for src in (*pre_paths, *post_paths):
+    # Persist SARIFs out of the workspace before cleanup. The persist
+    # location is the same as the cache location, so on a subsequent
+    # validate run the same (cve, query, phase) tuple short-circuits.
+    # Skip the copy when the source already IS the cache file (cache
+    # hit branch above — copying file-onto-itself is a footgun).
+    SCRATCH_DIR.mkdir(parents=True, exist_ok=True)
+    for src, dst in (
+        (workspace_pre_sarif, cache_pre_sarif),
+        (workspace_post_sarif, cache_post_sarif),
+    ):
         if not src.exists():
             continue
-        dst = SARIF_KEEP_DIR / f"sarif_{cve.cve}_{src.name}"
         try:
             shutil.copyfile(src, dst)
         except OSError as e:

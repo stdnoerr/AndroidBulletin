@@ -1,0 +1,2023 @@
+{
+  "schema_version": 1,
+  "sink_class": "control_transfer",
+  "generated_at": "2026-05-19T14:33:56+00:00",
+  "sinks": [
+    {
+      "file": "frameworks-base/apex/jobscheduler/service/java/com/android/server/alarm/AlarmManagerService.java",
+      "function": "deliverLocked",
+      "lineno": 5357,
+      "sink_class": "control_transfer",
+      "sink_type": "pending_intent_override",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "alarm"
+      ],
+      "confidence": "high",
+      "reasoning": "No caller identity capture or permission check gates the sink; clearCallingIdentity is used in alarmComplete but deliverLocked has no such gate.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/core/java/android/app/UiAutomationConnection.java",
+      "function": "injectInputEvent",
+      "lineno": 164,
+      "sink_class": "control_transfer",
+      "sink_type": "input_injection",
+      "trust_check": "other",
+      "untrusted_params": [
+        "event",
+        "sync",
+        "waitForAnimations"
+      ],
+      "confidence": "high",
+      "reasoning": "`throwIfCalledByNotTrustedUidLocked()` checks caller UID against `mOwnerUid` before the sink, acting as a named caller-identity gate.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/core/java/android/app/UiAutomationConnection.java",
+      "function": "injectInputEventToInputFilter",
+      "lineno": 187,
+      "sink_class": "control_transfer",
+      "sink_type": "input_injection",
+      "trust_check": "other",
+      "untrusted_params": [
+        "event"
+      ],
+      "confidence": "high",
+      "reasoning": "throwIfCalledByNotTrustedUidLocked() is a named caller-identity predicate that compares calling UID against mOwnerUid before the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/media/java/android/media/tv/ITvInputSessionWrapper.java",
+      "function": "onInputEvent",
+      "lineno": 544,
+      "sink_class": "control_transfer",
+      "sink_type": "input_injection",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "event"
+      ],
+      "confidence": "high",
+      "reasoning": "No caller UID capture, permission check, or identity propagation precedes the dispatchInputEvent call; event flows directly to sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/media/java/android/media/tv/ad/ITvAdSessionWrapper.java",
+      "function": "onInputEvent",
+      "lineno": 309,
+      "sink_class": "control_transfer",
+      "sink_type": "input_injection",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "event"
+      ],
+      "confidence": "high",
+      "reasoning": "onInputEvent dispatches the input event directly to mSessionImpl with no caller UID capture, permission check, or identity propagation before the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/media/java/android/media/tv/interactive/ITvInteractiveAppSessionWrapper.java",
+      "function": "onInputEvent",
+      "lineno": 694,
+      "sink_class": "control_transfer",
+      "sink_type": "input_injection",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "event"
+      ],
+      "confidence": "high",
+      "reasoning": "No caller UID capture, permission check, or identity propagation precedes the dispatchInputEvent call; event flows directly to sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/accessibility/java/com/android/server/accessibility/AbstractAccessibilityServiceConnection.java",
+      "function": "setServiceInfo",
+      "lineno": 531,
+      "sink_class": "control_transfer",
+      "sink_type": "input_injection",
+      "trust_check": "other",
+      "untrusted_params": [
+        "info"
+      ],
+      "confidence": "high",
+      "reasoning": "checkCallingPermission gates the specific field; on failure, the field is zeroed (info.setObservedMotionEventSources(0)) rather than throwing, allowing the call to proceed with sanitized input.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/accessibility/java/com/android/server/accessibility/AccessibilityManagerService.java",
+      "function": "onUserStarting",
+      "lineno": 541,
+      "sink_class": "control_transfer",
+      "sink_type": "user_switch",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "user"
+      ],
+      "confidence": "high",
+      "reasoning": "onUserStarting is a SystemService lifecycle callback invoked by the system internally; no caller UID capture or permission check gates the switchUser call.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/accessibility/java/com/android/server/accessibility/AccessibilityManagerService.java",
+      "function": "onUserSwitching",
+      "lineno": 550,
+      "sink_class": "control_transfer",
+      "sink_type": "user_switch",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "onUserSwitching is a SystemService lifecycle callback invoked by the system internally; no caller UID capture or permission check gates the switchUser call.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/accessibility/java/com/android/server/accessibility/AccessibilityManagerService.java",
+      "function": "showAccessibilityTargetsSelection",
+      "lineno": 2584,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "displayId",
+        "shortcutType",
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "No caller UID capture, permission check, or identity propagation visible before startActivityAsUser; parameters flow directly to sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/accessibility/java/com/android/server/accessibility/AccessibilityManagerService.java",
+      "function": "launchShortcutTargetActivity",
+      "lineno": 2593,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "name",
+        "displayId"
+      ],
+      "confidence": "high",
+      "reasoning": "No caller UID capture, permission check, or identity propagation precedes the startActivityAsUser sink in launchShortcutTargetActivity.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/accessibility/java/com/android/server/accessibility/AccessibilityManagerService.java",
+      "function": "launchAccessibilitySubSettings",
+      "lineno": 2605,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "displayId",
+        "name"
+      ],
+      "confidence": "high",
+      "reasoning": "No caller UID capture, permission check, or identity propagation precedes the startActivityAsUser sink in launchAccessibilitySubSettings.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/accessibility/java/com/android/server/accessibility/AccessibilityManagerService.java",
+      "function": "launchHearingDevicesDialog",
+      "lineno": 2616,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "launchHearingDevicesDialog sends a broadcast with no caller identity capture, permission check, or UID verification before the sendBroadcastAsUser call.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/accessibility/java/com/android/server/accessibility/AccessibilityManagerService.java",
+      "function": "launchKeyGestureConfirmDialog",
+      "lineno": 2633,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "type",
+        "metaState",
+        "keyCode",
+        "targetName",
+        "displayId"
+      ],
+      "confidence": "high",
+      "reasoning": "No caller UID capture, permission check, or identity propagation precedes the sendBroadcastAsUser sink in launchKeyGestureConfirmDialog.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/accessibility/java/com/android/server/accessibility/AccessibilityManagerService.java",
+      "function": "updateInputFilter",
+      "lineno": 3355,
+      "sink_class": "control_transfer",
+      "sink_type": "input_injection",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "inputFilter"
+      ],
+      "confidence": "high",
+      "reasoning": "No caller UID capture, permission check, or identity predicate gates the sink; only internal state flags drive the transfer.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/appwidget/java/com/android/server/appwidget/AppWidgetServiceImpl.java",
+      "function": "sendBroadcastAsUser",
+      "lineno": 4998,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "intent",
+        "userHandle"
+      ],
+      "confidence": "high",
+      "reasoning": "Only clearCallingIdentity is present before the sink, which removes caller identity. No uid capture, permission check, or predicate gates the broadcast.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/companion/java/com/android/server/companion/virtual/VirtualDeviceImpl.java",
+      "function": "onActivityLaunchBlocked",
+      "lineno": 279,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "displayId",
+        "activityInfo",
+        "intentSender"
+      ],
+      "confidence": "high",
+      "reasoning": "No caller UID capture, permission check, or identity propagation precedes the startActivityAsUser sink call; the method is an internal callback with no Binder identity gate.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/companion/java/com/android/server/companion/virtual/VirtualDeviceImpl.java",
+      "function": "sendPendingIntent",
+      "lineno": 845,
+      "sink_class": "control_transfer",
+      "sink_type": "pending_intent_override",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "pendingIntent",
+        "displayId"
+      ],
+      "confidence": "high",
+      "reasoning": "The private sendPendingIntent method fires pendingIntent.send() with no caller UID capture, permission check, or identity propagation before the transfer.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/companion/java/com/android/server/companion/virtual/computercontrol/ComputerControlSessionImpl.java",
+      "function": "launchApplicationOnDisplayAsUser",
+      "lineno": 730,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "packageName",
+        "displayId",
+        "user"
+      ],
+      "confidence": "high",
+      "reasoning": "No caller UID capture, permission check, or identity propagation precedes the startActivityAsUser sink call in this method.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/companion/java/com/android/server/companion/virtual/computercontrol/ComputerControlSessionImpl.java",
+      "function": "startCustomBlockedActivityOnDisplay",
+      "lineno": 735,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "intent",
+        "displayId"
+      ],
+      "confidence": "high",
+      "reasoning": "No caller UID capture, permission check, or identity propagation precedes the startActivityAsUser sink call.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/StorageManagerService.java",
+      "function": "handleMessage",
+      "lineno": 799,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userVol",
+        "intent"
+      ],
+      "confidence": "high",
+      "reasoning": "The broadcast is sent using data from msg.obj (StorageVolume) with no caller identity capture or permission check before the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/StorageManagerService.java",
+      "function": "handleMessage",
+      "lineno": 807,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "intent"
+      ],
+      "confidence": "high",
+      "reasoning": "The broadcast is sent from an internal handler message with no caller identity capture or permission check gating the sink; the permission arg restricts receivers, not senders.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/StorageManagerService.java",
+      "function": "killAppForOpChange",
+      "lineno": 4980,
+      "sink_class": "control_transfer",
+      "sink_type": "process_kill",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "uid",
+        "code"
+      ],
+      "confidence": "high",
+      "reasoning": "clearCallingIdentity() removes caller identity before killAppForOpChange; no uid capture, permission check, or identity propagation gates the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/TelephonyRegistry.java",
+      "function": "broadcastSignalStrengthChanged",
+      "lineno": 4272,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "signalStrength",
+        "phoneId",
+        "subId"
+      ],
+      "confidence": "high",
+      "reasoning": "Only clearCallingIdentity/restore for battery stats; no uid capture, permission check, or identity propagation before the sendStickyBroadcastAsUser sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/TelephonyRegistry.java",
+      "function": "broadcastCallStateChanged",
+      "lineno": 4344,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "state",
+        "incomingNumber",
+        "phoneId",
+        "subId"
+      ],
+      "confidence": "high",
+      "reasoning": "Only clearCallingIdentity is present before the sink; no caller UID capture, permission check, or identity propagation gates the broadcast.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/TelephonyRegistry.java",
+      "function": "broadcastCallStateChanged",
+      "lineno": 4346,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "state",
+        "incomingNumber",
+        "phoneId",
+        "subId"
+      ],
+      "confidence": "high",
+      "reasoning": "clearCallingIdentity removes caller identity before the sink; no uid capture, permission check, or predicate gates this specific broadcast call.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/TelephonyRegistry.java",
+      "function": "broadcastDataConnectionStateChanged",
+      "lineno": 4382,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "slotIndex",
+        "subId",
+        "pdcs"
+      ],
+      "confidence": "high",
+      "reasoning": "broadcastDataConnectionStateChanged is a private helper with no caller identity capture or permission check before the sendBroadcastAsUser sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/UpdateLockService.java",
+      "function": "sendLockChangedBroadcast",
+      "lineno": 83,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "clearCallingIdentity() removes caller identity before the broadcast; no prior capture or permission check gates this specific sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/accounts/AccountManagerService.java",
+      "function": "notifyPackage",
+      "lineno": 1038,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "packageName",
+        "accounts.userId"
+      ],
+      "confidence": "high",
+      "reasoning": "notifyPackage is a private internal method called after clearCallingIdentity; no caller UID capture or permission check gates the broadcast_as_user sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/accounts/AccountManagerService.java",
+      "function": "sendAccountsChangedBroadcast",
+      "lineno": 1113,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId",
+        "accountType"
+      ],
+      "confidence": "high",
+      "reasoning": "sendAccountsChangedBroadcast directly calls sendBroadcastAsUser with the userId parameter; no caller identity capture, permission check, or UID verification precedes the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/accounts/AccountManagerService.java",
+      "function": "sendAccountRemovedBroadcast",
+      "lineno": 1128,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "packageName",
+        "userId",
+        "account"
+      ],
+      "confidence": "high",
+      "reasoning": "No caller identity capture, permission check, or UID verification precedes the sendBroadcastAsUser sink in sendAccountRemovedBroadcast.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/accounts/AccountManagerService.java",
+      "function": "getUserAccounts",
+      "lineno": 1453,
+      "sink_class": "control_transfer",
+      "sink_type": "user_switch",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "The switchUser call is triggered by a RuntimeException handler with no caller identity capture, permission check, or UID verification before the transfer.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/accounts/AccountManagerService.java",
+      "function": "showCantAddAccount",
+      "lineno": 4014,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId",
+        "errorCode"
+      ],
+      "confidence": "high",
+      "reasoning": "clearCallingIdentity() removes caller identity before startActivityAsUser; no uid capture or permission check gates the sink in showCantAddAccount.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/accounts/AccountManagerService.java",
+      "function": "startChooseAccountActivityWithAccounts",
+      "lineno": 4910,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "callingPackage",
+        "accounts",
+        "response"
+      ],
+      "confidence": "high",
+      "reasoning": "startChooseAccountActivityWithAccounts captures no caller UID/PID before the startActivityAsUser sink; callingPackage flows in unverified from the caller.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/ActivityManagerService.java",
+      "function": "startActivityAsUserWithFeature",
+      "lineno": 3307,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "callingPackage",
+        "intent",
+        "userId",
+        "caller"
+      ],
+      "confidence": "high",
+      "reasoning": "No uid capture, permission check, or identity propagation precedes the sink; parameters are passed through directly without authentication.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/ActivityManagerService.java",
+      "function": "startActivityFromRecents",
+      "lineno": 3323,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "taskId",
+        "bOptions"
+      ],
+      "confidence": "high",
+      "reasoning": "startActivityFromRecents directly delegates to mActivityTaskManager with no uid capture, permission check, or identity propagation before the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/ActivityManagerService.java",
+      "function": "sendIntentSender",
+      "lineno": 5753,
+      "sink_class": "control_transfer",
+      "sink_type": "pending_intent_override",
+      "trust_check": "other",
+      "untrusted_params": [
+        "target",
+        "intent",
+        "resolvedType",
+        "requiredPermission",
+        "options"
+      ],
+      "confidence": "medium",
+      "reasoning": "callingUid is captured and used to resolve packageName (added to intent via addCreatorToken), but no permission check or UID equality gate dominates the sink call to target.send().",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/ActivityManagerService.java",
+      "function": "requestBugReportWithDescription",
+      "lineno": 7887,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "enforceCallingPermission(DUMP, ...) at line 7842 dominates the sink, blocking unauthorized callers before the broadcast is sent.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/ActivityManagerService.java",
+      "function": "requestBugReportWithDescription",
+      "lineno": 7889,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [
+        "shareTitle",
+        "shareDescription",
+        "bugreportType",
+        "nonce",
+        "extraAttachments"
+      ],
+      "confidence": "high",
+      "reasoning": "enforceCallingPermission(DUMP, ...) at line 7842 dominates the sink, gating the broadcast on the caller having DUMP permission.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/ActivityManagerService.java",
+      "function": "unlockUser",
+      "lineno": 16337,
+      "sink_class": "control_transfer",
+      "sink_type": "user_switch",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId",
+        "token",
+        "secret",
+        "listener"
+      ],
+      "confidence": "high",
+      "reasoning": "The unlockUser method directly calls mUserController.unlockUser with no permission check, UID capture, or identity verification before the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/ActivityManagerService.java",
+      "function": "unlockUser2",
+      "lineno": 16342,
+      "sink_class": "control_transfer",
+      "sink_type": "user_switch",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId",
+        "listener"
+      ],
+      "confidence": "high",
+      "reasoning": "unlockUser2 passes userId and listener directly to mUserController.unlockUser with no permission check, UID capture, or identity verification beforehand.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/ActivityManagerService.java",
+      "function": "switchUser",
+      "lineno": 16347,
+      "sink_class": "control_transfer",
+      "sink_type": "user_switch",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "targetUserId"
+      ],
+      "confidence": "high",
+      "reasoning": "switchUser directly delegates to mUserController.switchUser(targetUserId) with no permission check, uid capture, or identity verification visible at this call site.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/ActivityManagerService.java",
+      "function": "stopUserWithCallback",
+      "lineno": 16389,
+      "sink_class": "control_transfer",
+      "sink_type": "user_switch",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId",
+        "callback"
+      ],
+      "confidence": "high",
+      "reasoning": "stopUserWithCallback directly calls mUserController.stopUser with no permission check, UID capture, or identity verification before the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/ActivityManagerService.java",
+      "function": "stopUserExceptCertainProfiles",
+      "lineno": 16406,
+      "sink_class": "control_transfer",
+      "sink_type": "user_switch",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId",
+        "stopProfileRegardlessOfParent",
+        "callback"
+      ],
+      "confidence": "high",
+      "reasoning": "No permission check, UID capture, or caller identity verification exists in stopUserExceptCertainProfiles before the sink call.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/ActivityManagerService.java",
+      "function": "stopUserWithDelayedLocking",
+      "lineno": 16429,
+      "sink_class": "control_transfer",
+      "sink_type": "user_switch",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId",
+        "callback"
+      ],
+      "confidence": "high",
+      "reasoning": "No permission check, UID capture, or caller identity verification precedes the mUserController.stopUser() sink call in stopUserWithDelayedLocking.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/UserController.java",
+      "function": "startUserWidgets",
+      "lineno": 4647,
+      "sink_class": "control_transfer",
+      "sink_type": "user_switch",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "No caller identity capture, permission check, or UID verification precedes the awm.unlockUser(userId) sink call.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/audio/AudioService.java",
+      "function": "sendBroadcastToAll",
+      "lineno": 5875,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "other",
+      "untrusted_params": [
+        "intent",
+        "options"
+      ],
+      "confidence": "medium",
+      "reasoning": "Gate is `mSystemServer.isPrivileged()` check before sink; not a standard caller-identity capture/propagation idiom but a privilege predicate on the server itself.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/audio/AudioService.java",
+      "function": "sendStickyBroadcastToAll",
+      "lineno": 5886,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "intent"
+      ],
+      "confidence": "high",
+      "reasoning": "Only clearCallingIdentity is present before the sink; no caller identity capture, permission check, or UID comparison gates this broadcast.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/audio/AudioService.java",
+      "function": "killBackgroundUserProcessesWithRecordAudioPermission",
+      "lineno": 11708,
+      "sink_class": "control_transfer",
+      "sink_type": "process_kill",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "This is an internal private method called by the system itself during user switching; no Binder caller identity is captured or checked before killUid.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/compat/PlatformCompat.java",
+      "function": "killUid",
+      "lineno": 553,
+      "sink_class": "control_transfer",
+      "sink_type": "process_kill",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "appId"
+      ],
+      "confidence": "high",
+      "reasoning": "Only `clearCallingIdentity` is present before the sink, which removes caller identity rather than capturing or verifying it. No permission check or UID comparison gates the kill.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/input/InputManagerService.java",
+      "function": "injectInputEventToTarget",
+      "lineno": 1036,
+      "sink_class": "control_transfer",
+      "sink_type": "input_injection",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [
+        "targetUid"
+      ],
+      "confidence": "high",
+      "reasoning": "checkCallingPermission(INJECT_EVENTS) dominates the sink and throws SecurityException on failure before injection occurs.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/input/InputManagerService.java",
+      "function": "startDragAndDrop",
+      "lineno": 1433,
+      "sink_class": "control_transfer",
+      "sink_type": "input_transfer",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "fromChannelToken",
+        "dragAndDropChannelToken"
+      ],
+      "confidence": "high",
+      "reasoning": "No caller identity capture, permission check, or UID verification precedes the transferTouchGesture sink call in startDragAndDrop.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/input/InputManagerService.java",
+      "function": "transferTouchGesture",
+      "lineno": 1463,
+      "sink_class": "control_transfer",
+      "sink_type": "input_transfer",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "fromChannelToken",
+        "toChannelToken",
+        "transferEntireGesture"
+      ],
+      "confidence": "high",
+      "reasoning": "No permission check, UID capture, or caller identity verification precedes the native transferTouchGesture sink call.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/input/InputManagerService.java",
+      "function": "sendInputEvent",
+      "lineno": 3537,
+      "sink_class": "control_transfer",
+      "sink_type": "input_injection",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [
+        "event",
+        "policyFlags"
+      ],
+      "confidence": "high",
+      "reasoning": "checkCallingPermission(INJECT_EVENTS) is called and throws SecurityException before the sink, dominating the input injection call.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/input/InputManagerService.java",
+      "function": "transferTouchGesture",
+      "lineno": 3787,
+      "sink_class": "control_transfer",
+      "sink_type": "input_transfer",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "fromChannelToken",
+        "toChannelToken",
+        "transferEntireGesture"
+      ],
+      "confidence": "high",
+      "reasoning": "LocalService is an internal binder; no uid capture, permission check, or caller predicate gates the sink before delegating to transferTouchGesture.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/location/LocationManagerService.java",
+      "function": "onLocationUserSettingsChanged",
+      "lineno": 612,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "onLocationUserSettingsChanged is an internal callback; no caller UID capture, permission check, or identity gate precedes the sendBroadcastAsUser sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/location/LocationManagerService.java",
+      "function": "onLocationModeChanged",
+      "lineno": 631,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "onLocationModeChanged is a private internal callback; no caller UID capture, permission check, or identity gate precedes the sendBroadcastAsUser sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/location/contexthub/ContextHubClientBroker.java",
+      "function": "doSendPendingIntent",
+      "lineno": 1032,
+      "sink_class": "control_transfer",
+      "sink_type": "pending_intent_override",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "medium",
+      "reasoning": "The PendingIntent.send call passes requiredPermission (ACCESS_CONTEXT_HUB) as a receiver-side permission gate, not a caller identity check before transfer.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/locksettings/LockSettingsService.java",
+      "function": "sendBroadcast",
+      "lineno": 3268,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "intent",
+        "userHandle",
+        "permission"
+      ],
+      "confidence": "high",
+      "reasoning": "The sendBroadcast method directly calls sendBroadcastAsUser with no caller identity capture, UID check, or permission enforcement visible at or before the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/media/MediaResourceMonitorService.java",
+      "function": "notifyResourceGranted",
+      "lineno": 76,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "pid",
+        "type"
+      ],
+      "confidence": "high",
+      "reasoning": "Only clearCallingIdentity is used (removes identity); no UID capture, permission check, or caller predicate gates the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/media/MediaSessionService.java",
+      "function": "dispatchMediaKeyEventLocked",
+      "lineno": 2712,
+      "sink_class": "control_transfer",
+      "sink_type": "pending_intent_override",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Caller's pid and uid are captured and passed directly into the sink call as arguments, propagating identity to the receiving side.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/media/MediaSessionService.java",
+      "function": "startVoiceInput",
+      "lineno": 2767,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "voiceIntent"
+      ],
+      "confidence": "high",
+      "reasoning": "startVoiceInput constructs and launches a hardcoded voice intent with no caller identity capture, permission check, or UID verification before the startActivityAsUser call.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/net/NetworkPolicyManagerService.java",
+      "function": "handleMessage",
+      "lineno": 5811,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "The broadcast is sent from an internal handler message with no caller identity capture or permission check before the sendBroadcastAsUser call.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/net/NetworkPolicyManagerService.java",
+      "function": "broadcastRestrictBackgroundChanged",
+      "lineno": 6081,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "uid",
+        "userId",
+        "packageName",
+        "intent"
+      ],
+      "confidence": "high",
+      "reasoning": "No caller identity capture or permission check dominates the sink; broadcast is sent based on internal uid state with no authentication gate.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/CrossProfileAppsServiceImpl.java",
+      "function": "startActivityAsUser",
+      "lineno": 190,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "callingUid and callingPid captured via getCallingUid/getCallingPid before sink; callingPackage verified via verifyCallingPackage; all propagated to sink args.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/CrossProfileAppsServiceImpl.java",
+      "function": "startActivityAsUserByIntent",
+      "lineno": 241,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "other",
+      "untrusted_params": [
+        "caller",
+        "callingFeatureId",
+        "options"
+      ],
+      "confidence": "high",
+      "reasoning": "callingUid captured via getCallingUid(), callingPackage verified via verifyCallingPackage(), cross-profile permission checked via hasCallerGotInteractAcrossProfilesPermission() before sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/CrossProfileAppsServiceImpl.java",
+      "function": "maybeKillUid",
+      "lineno": 551,
+      "sink_class": "control_transfer",
+      "sink_type": "process_kill",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [
+        "packageName",
+        "uid"
+      ],
+      "confidence": "high",
+      "reasoning": "Caller must hold MANAGE_APP_OPS_MODES or CONFIGURE_INTERACT_ACROSS_PROFILES (checked at line 452-457) before the call chain reaches maybeKillUid.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/CrossProfileAppsServiceImpl.java",
+      "function": "sendCanInteractAcrossProfilesChangedBroadcast",
+      "lineno": 590,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "other",
+      "untrusted_params": [
+        "packageName",
+        "userHandle"
+      ],
+      "confidence": "medium",
+      "reasoning": "Broadcast is sent after permission check (CONFIGURE_INTERACT_ACROSS_PROFILES) gates the app-op change upstream, but sendCanInteractAcrossProfilesChangedBroadcast itself has no caller identity check.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/CrossProfileAppsServiceImpl.java",
+      "function": "sendBroadcastAsUser",
+      "lineno": 880,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "intent",
+        "user"
+      ],
+      "confidence": "high",
+      "reasoning": "The sendBroadcastAsUser method directly calls mContext.sendBroadcastAsUser with no caller identity capture, permission check, or UID verification before the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/CrossProfileAppsServiceImpl.java",
+      "function": "killUid",
+      "lineno": 891,
+      "sink_class": "control_transfer",
+      "sink_type": "process_kill",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "uid"
+      ],
+      "confidence": "medium",
+      "reasoning": "The killUid method directly calls PermissionManagerService.killUid with the passed uid parameter; no caller identity capture or permission check is visible at this sink site.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/LauncherAppsService.java",
+      "function": "startSessionDetailsActivityAsUser",
+      "lineno": 1608,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "caller",
+        "callingPackage",
+        "callingFeatureId",
+        "sessionInfo",
+        "opts",
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "Only canAccessProfile() gates the sink; no UID capture, permission check, or caller-identity propagation (e.g., setRealCallingUid) precedes the startActivityAsUser call.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/LauncherAppsService.java",
+      "function": "startActivityAsUser",
+      "lineno": 1886,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "caller",
+        "callingPackage",
+        "callingFeatureId",
+        "component",
+        "opts",
+        "user"
+      ],
+      "confidence": "medium",
+      "reasoning": "Only canAccessProfile gates the sink; callingPackage and caller are passed through from the remote caller without uid capture or permission enforcement specific to the transfer.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/LauncherAppsService.java",
+      "function": "showAppDetailsAsUser",
+      "lineno": 2097,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "other",
+      "untrusted_params": [
+        "callingPackage",
+        "callingFeatureId",
+        "caller"
+      ],
+      "confidence": "medium",
+      "reasoning": "canAccessProfile gates profile access, but callingPackage/caller are caller-supplied and not authenticated before being passed to startActivityAsUser.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageArchiver.java",
+      "function": "send",
+      "lineno": 1556,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "extraIntent",
+        "user"
+      ],
+      "confidence": "high",
+      "reasoning": "No caller UID capture, permission check, or identity propagation before startActivityAsUser; only a visibility check on mCallerPackageName.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerService.java",
+      "function": "sendSessionUpdatedBroadcast",
+      "lineno": 2687,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId",
+        "sessionInfo"
+      ],
+      "confidence": "high",
+      "reasoning": "No caller identity capture, permission check, or UID verification dominates the sendBroadcastAsUser sink; userId flows in unchecked from session data.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "broadcastProfileAvailabilityChanges",
+      "lineno": 2079,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "profileInfo",
+        "parentHandle",
+        "enableQuietMode",
+        "useManagedActions"
+      ],
+      "confidence": "high",
+      "reasoning": "broadcastProfileAvailabilityChanges is a private internal method; no caller UID capture, permission check, or identity propagation occurs before the sendBroadcastAsUser sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "requestQuietModeEnabled",
+      "lineno": 2163,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "ensureCanModifyQuietMode is called with Binder.getCallingUid() before the sink, verifying caller identity via permission/UID checks before activity start.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "showConfirmCredentialToDisableQuietMode",
+      "lineno": 2420,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId",
+        "target",
+        "callingPackage"
+      ],
+      "confidence": "high",
+      "reasoning": "No caller UID capture, permission check, or identity propagation precedes the startActivityAsUser sink in showConfirmCredentialToDisableQuietMode.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "sendUserInfoChangedBroadcast",
+      "lineno": 3675,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "clearCallingIdentity is called before the sink with no prior caller identity capture or permission check dominating sendUserInfoChangedBroadcast.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "sendUserInfoChangedBroadcast",
+      "lineno": 3681,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "clearCallingIdentity is called before sendUserInfoChangedBroadcast; no caller identity capture or permission check gates the sink itself.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "run",
+      "lineno": 4116,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "The broadcast is sent inside a handler Runnable with no caller UID capture, permission check, or identity propagation before the sendBroadcastAsUser call.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "dispatchUserAdded",
+      "lineno": 6822,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "dispatchUserAdded is an internal method called after Binder.withCleanCallingIdentity; no caller UID capture or permission check gates the broadcast sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "sendProfileBroadcast",
+      "lineno": 7500,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "parentUserId",
+        "userId",
+        "intent"
+      ],
+      "confidence": "high",
+      "reasoning": "sendProfileBroadcast is a private internal method called by system-side logic; no caller UID capture, permission check, or identity propagation gates the broadcast sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "sendManagedProfileRemovedBroadcast",
+      "lineno": 7521,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "parentUserId",
+        "removedUserId"
+      ],
+      "confidence": "high",
+      "reasoning": "sendManagedProfileRemovedBroadcast is a private internal method; no caller UID capture, permission check, or identity propagation precedes the sendBroadcastAsUser sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "setApplicationRestrictions",
+      "lineno": 7592,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "other",
+      "untrusted_params": [
+        "packageName",
+        "restrictions",
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "checkSystemOrRoot() at line 7563 enforces caller is system or root before the sink, acting as a permission gate.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/search/SearchManagerService.java",
+      "function": "onFinishPackageChangesInternal",
+      "lineno": 252,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "changingUserId"
+      ],
+      "confidence": "high",
+      "reasoning": "The sink is triggered by PackageMonitor callbacks; changingUserId comes from getChangingUserId() with no caller identity capture or permission check before the broadcast.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/search/SearchManagerService.java",
+      "function": "onChange",
+      "lineno": 288,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "onChange is a ContentObserver callback triggered internally; no caller UID capture, permission check, or identity propagation precedes the sendBroadcastAsUser sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/sensorprivacy/SensorPrivacyService.java",
+      "function": "showSensorUserReminderDialog",
+      "lineno": 662,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "packageName",
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "No caller UID capture, permission check, or identity propagation precedes the startActivityAsUser sink; the method runs on a handler thread with no authentication gate.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/sensorprivacy/SensorPrivacyService.java",
+      "function": "showSensorStateChangedActivity",
+      "lineno": 785,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "sensor",
+        "toggleType"
+      ],
+      "confidence": "high",
+      "reasoning": "showSensorStateChangedActivity has no caller identity capture, permission check, or UID comparison before calling startActivityAsUser.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/tv/TvInputManagerService.java",
+      "function": "sendTvInputNotifyIntent",
+      "lineno": 1549,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [
+        "intent",
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "checkCallingPermission(NOTIFY_TV_INPUTS) is checked at method entry and throws SecurityException on failure, dominating the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/tv/TvInputManagerService.java",
+      "function": "requestChannelBrowsable",
+      "lineno": 2825,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "channelUri",
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "callingPackageName is captured but not authenticated; no permission check, UID equality, or enforceCallingPermission dominates the sendBroadcastAsUser sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wallpaper/WallpaperManagerService.java",
+      "function": "notifyWallpaperChanged",
+      "lineno": 3774,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "notifyWallpaperChanged is a private internal method; no caller identity capture or permission check gates the sendBroadcastAsUser sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java",
+      "function": "startActivityFromRecents",
+      "lineno": 1854,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "enforceCallingPermission(START_TASKS_FROM_RECENTS) gates the method; callingPid and callingUid captured via Binder and propagated to sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java",
+      "function": "reportAssistContextExtras",
+      "lineno": 3005,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "assistToken",
+        "extras",
+        "structure",
+        "content",
+        "referrer"
+      ],
+      "confidence": "high",
+      "reasoning": "clearCallingIdentity() removes caller identity before the sink; no prior uid capture, permission check, or identity propagation gates the startActivityAsUser call.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java",
+      "function": "startActivityAsUser",
+      "lineno": 6653,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "callerPackage",
+        "intent",
+        "resultTo",
+        "userId",
+        "startFlags",
+        "options"
+      ],
+      "confidence": "high",
+      "reasoning": "No uid capture, permission check, or identity propagation precedes the sink call; caller identity is not verified before the activity start transfer.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java",
+      "function": "startConfirmDeviceCredentialIntent",
+      "lineno": 7366,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [
+        "intent",
+        "options"
+      ],
+      "confidence": "high",
+      "reasoning": "enforceTaskPermission('startConfirmDeviceCredentialIntent') dominates the sink, checking caller permission before the activity start.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java",
+      "function": "switchUser",
+      "lineno": 7648,
+      "sink_class": "control_transfer",
+      "sink_type": "user_switch",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId",
+        "userState"
+      ],
+      "confidence": "high",
+      "reasoning": "LocalService.switchUser directly calls mRootWindowContainer.switchUser with no caller UID capture, permission check, or identity verification before the transfer.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/AppTaskImpl.java",
+      "function": "moveToFront",
+      "lineno": 175,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "other",
+      "untrusted_params": [
+        "callingPackage"
+      ],
+      "confidence": "high",
+      "reasoning": "callingPid and callingUid are captured via Binder before clearCallingIdentity and propagated directly into startActivityFromRecents sink args.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/WindowManagerService.java",
+      "function": "switchUserInternal",
+      "lineno": 4047,
+      "sink_class": "control_transfer",
+      "sink_type": "user_switch",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "newUserId"
+      ],
+      "confidence": "high",
+      "reasoning": "switchUserInternal is a private method called internally; no caller UID capture, permission check, or identity propagation is visible before the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/WindowManagerService.java",
+      "function": "moveUserToForeground",
+      "lineno": 4080,
+      "sink_class": "control_transfer",
+      "sink_type": "user_switch",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "newUserId",
+        "uss"
+      ],
+      "confidence": "high",
+      "reasoning": "moveUserToForeground is an internal method called from startUserSwitchTransition with no caller identity capture or permission check before the switchUser sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/WindowManagerService.java",
+      "function": "setInputFilter",
+      "lineno": 8211,
+      "sink_class": "control_transfer",
+      "sink_type": "input_injection",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "filter"
+      ],
+      "confidence": "high",
+      "reasoning": "LocalService.setInputFilter calls mInputManager.setInputFilter(filter) with no caller identity capture, permission check, or UID verification before the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/WindowManagerService.java",
+      "function": "transferTouchGesture",
+      "lineno": 9748,
+      "sink_class": "control_transfer",
+      "sink_type": "input_transfer",
+      "trust_check": "other",
+      "untrusted_params": [
+        "transferFromToken",
+        "transferToToken"
+      ],
+      "confidence": "high",
+      "reasoning": "callingUid is captured via Binder.getCallingUid() at line 9738 before clearCallingIdentity, then threaded into transferToHost as first argument.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/WindowManagerService.java",
+      "function": "transferTouchGesture",
+      "lineno": 9754,
+      "sink_class": "control_transfer",
+      "sink_type": "input_transfer",
+      "trust_check": "other",
+      "untrusted_params": [
+        "transferFromToken",
+        "transferToToken"
+      ],
+      "confidence": "high",
+      "reasoning": "callingUid is captured via Binder.getCallingUid() before clearCallingIdentity and passed as first argument to transferToEmbedded, propagating caller identity to the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/WindowOrganizerController.java",
+      "function": "applyHierarchyOp",
+      "lineno": 1274,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "enforceCallingPermission(START_TASKS_FROM_RECENTS) at line 1265 dominates the sink; caller.mPid/mUid are propagated as identity.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "resetCrossProfileIntentFiltersIfNeeded",
+      "lineno": 1371,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "No caller UID capture, permission check, or identity propagation precedes the sendBroadcastAsUser call; it fires directly on restriction change.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "sendAdminCommandLocked",
+      "lineno": 3202,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "admin",
+        "action",
+        "adminExtras",
+        "result"
+      ],
+      "confidence": "high",
+      "reasoning": "No caller UID capture, permission check, or identity propagation precedes the sendOrderedBroadcastAsUser sink in this internal locked helper method.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "sendAdminCommandLocked",
+      "lineno": 3206,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "getActiveAdminWithPolicyForUidLocked enforces admin.getUid()==uid before any sendAdminCommandLocked call, gating the broadcast on verified caller identity.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "sendChangedNotification",
+      "lineno": 3354,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userHandle"
+      ],
+      "confidence": "high",
+      "reasoning": "binderWithCleanCallingIdentity removes caller identity; no prior uid capture, permission check, or identity propagation gates the broadcast sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "choosePrivateKeyAlias",
+      "lineno": 7282,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "other",
+      "untrusted_params": [
+        "uid",
+        "uri",
+        "alias"
+      ],
+      "confidence": "high",
+      "reasoning": "Before the sink, `isSystemUid(caller)` checks captured caller identity via `getCallerIdentity()`, gating the broadcast on system UID only.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "sendDelegationChangedBroadcast",
+      "lineno": 7431,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Caller is verified as device/profile owner via CallerIdentity and Preconditions.checkCallAuthorization before the broadcast sink; userId is derived from authenticated caller identity.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "forceWipeUser",
+      "lineno": 7989,
+      "sink_class": "control_transfer",
+      "sink_type": "user_switch",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "forceWipeUser is a private method; the sink switchUser(USER_SYSTEM) is called with no caller identity capture or permission check at this call site.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "clearOrgOwnedProfileOwnerDeviceWidePolicies",
+      "lineno": 8114,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "This is a private internal method called after caller identity is cleared (binder thread note at line 8088); the broadcast uses a fixed system intent with no caller-supplied parameters.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "notifyResetProtectionPolicyChanged",
+      "lineno": 8395,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Caller verified via isDefaultDeviceOwner/isProfileOwnerOfOrganizationOwnedDevice before sink; broadcast restricted to receivers holding MANAGE_FACTORY_RESET_PROTECTION permission.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "tryRetrieveAndSendLocationUpdate",
+      "lineno": 8481,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "sendLostModeLocationUpdate checks TRIGGER_LOST_MODE permission via hasCallingOrSelfPermission before invoking tryRetrieveAndSendLocationUpdate, which contains the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "getRemoveWarning",
+      "lineno": 8527,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [
+        "comp",
+        "userHandle"
+      ],
+      "confidence": "high",
+      "reasoning": "Before the sink, caller identity is captured and BIND_DEVICE_ADMIN permission plus cross-user permission are enforced via Preconditions.checkCallAuthorization.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "sendActiveAdminCommand",
+      "lineno": 9574,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "action",
+        "extras",
+        "userId",
+        "receiverComponent"
+      ],
+      "confidence": "high",
+      "reasoning": "sendActiveAdminCommand is a private internal method with no caller identity capture or permission check before the broadcast sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "sendOwnerChangedBroadcast",
+      "lineno": 9580,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "sendOwnerChangedBroadcast has no caller identity capture, permission check, or UID verification before the sendBroadcastAsUser sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "sendBugreportToDeviceOwner",
+      "lineno": 9604,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "bugreportUri",
+        "bugreportHash"
+      ],
+      "confidence": "high",
+      "reasoning": "sendBugreportToDeviceOwner is an internal void method with no caller identity capture or permission check before the broadcast sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "setProfileEnabled",
+      "lineno": 10930,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Caller identity captured via getCallerIdentity(who), then isProfileOwner/isDefaultDeviceOwner check dominates the sink before broadcast is sent.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "sendProvisioningCompletedBroadcast",
+      "lineno": 13124,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "user",
+        "action",
+        "leaveAllSystemAppsEnabled"
+      ],
+      "confidence": "high",
+      "reasoning": "sendProvisioningCompletedBroadcast is a private internal method called after clearCallingIdentity; no caller identity capture or permission check gates the broadcast sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "showNewUserDisclaimerIfNecessary",
+      "lineno": 13243,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "showNewUserDisclaimerIfNecessary is a private method with no caller identity capture or permission check before the sendBroadcastAsUser sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "switchUser",
+      "lineno": 13310,
+      "sink_class": "control_transfer",
+      "sink_type": "user_switch",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Caller identity captured via getCallerIdentity(who) and verified as default device owner via Preconditions.checkCallAuthorization(isDefaultDeviceOwner(caller)) before the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "logoutUserUnchecked",
+      "lineno": 13472,
+      "sink_class": "control_transfer",
+      "sink_type": "user_switch",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Callers of logoutUserUnchecked are gated by getCallerIdentity + checkCallAuthorization (isProfileOwner/isDefaultDeviceOwner/canManageUsers) before reaching the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "onChange",
+      "lineno": 15982,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "binderWithCleanCallingIdentity removes caller identity before the broadcast; no prior uid capture or permission check gates the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "broadcastIntentToCrossProfileManifestReceivers",
+      "lineno": 16253,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "intent",
+        "userHandle"
+      ],
+      "confidence": "medium",
+      "reasoning": "No caller UID capture or permission check dominates the sink; package permission checks guard receiver selection but not the original caller's identity.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "setSystemUpdatePolicy",
+      "lineno": 17082,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Caller is verified via getCallerIdentity(who) + Preconditions.checkCallAuthorization(isProfileOwnerOfOrganizationOwnedDevice||isDefaultDeviceOwner) before the broadcast sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "notifyPendingSystemUpdate",
+      "lineno": 17239,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "At method entry, `hasCallingOrSelfPermission(NOTIFY_PENDING_SYSTEM_UPDATE)` is checked via Preconditions.checkCallAuthorization before the broadcast sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "notifyPendingSystemUpdate",
+      "lineno": 17259,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "hasCallingOrSelfPermission(NOTIFY_PENDING_SYSTEM_UPDATE) is checked at method entry and dominates the sink at line 17259.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "startUninstallIntent",
+      "lineno": 19025,
+      "sink_class": "control_transfer",
+      "sink_type": "process_kill",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [
+        "packageName",
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "Caller identity captured via getCallerIdentity() and MANAGE_DEVICE_ADMINS permission checked via checkCallAuthorization before sink is reached.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "startUninstallIntent",
+      "lineno": 19032,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [
+        "packageName"
+      ],
+      "confidence": "high",
+      "reasoning": "Caller identity is captured and MANAGE_DEVICE_ADMINS permission is enforced via checkCallAuthorization before the activity start sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "startViewCalendarEventInManagedProfile",
+      "lineno": 21096,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "other",
+      "untrusted_params": [
+        "eventId",
+        "start",
+        "end",
+        "allDay",
+        "flags"
+      ],
+      "confidence": "high",
+      "reasoning": "Caller UID captured via getCallerIdentity(); isCallingFromPackage(packageName, caller.getUid()) verifies packageName matches actual caller before sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "triggerPolicyComplianceCheckIfNeeded",
+      "lineno": 21422,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "This is a private internal method called after caller identity was already verified (isProfileOwnerOfOrganizationOwnedDevice) in the public API entry point setPersonalAppsSuspended.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "finalizeWorkProfileProvisioning",
+      "lineno": 22241,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [
+        "managedProfileUser",
+        "migratedAccount"
+      ],
+      "confidence": "high",
+      "reasoning": "Preconditions.checkCallAuthorization(hasCallingOrSelfPermission(MANAGE_PROFILE_AND_DEVICE_OWNERS)) dominates the sink at line 22219-22220.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "sendResourceUpdatedBroadcast",
+      "lineno": 23359,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Callers (setDrawables, resetDrawables, setStrings, resetStrings) all call checkCallAuthorization(hasCallingOrSelfPermission(UPDATE_DEVICE_MANAGEMENT_RESOURCES)) before reaching the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "broadcastExplicitIntentToPackage",
+      "lineno": 23637,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "intent",
+        "packageName",
+        "userHandle"
+      ],
+      "confidence": "high",
+      "reasoning": "broadcastExplicitIntentToPackage is a private helper with no caller identity capture or permission check before sendBroadcastAsUser.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/restrictions/java/com/android/server/restrictions/RestrictionsManagerService.java",
+      "function": "requestPermission",
+      "lineno": 136,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "other",
+      "untrusted_params": [
+        "packageName",
+        "requestType",
+        "requestId",
+        "requestData"
+      ],
+      "confidence": "high",
+      "reasoning": "callingUid captured via Binder.getCallingUid(), then enforceCallerMatchesPackage verifies packageName matches callingUid before the broadcast sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/restrictions/java/com/android/server/restrictions/RestrictionsManagerService.java",
+      "function": "notifyPermissionResponse",
+      "lineno": 197,
+      "sink_class": "control_transfer",
+      "sink_type": "broadcast_as_user",
+      "trust_check": "other",
+      "untrusted_params": [
+        "packageName",
+        "response"
+      ],
+      "confidence": "high",
+      "reasoning": "callingUid captured via Binder.getCallingUid(), then enforceCallerMatchesPackage verifies caller UID matches the restrictions provider package before the broadcast sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/selectiontoolbar/java/com/android/server/selectiontoolbar/SelectionToolbarManagerService.java",
+      "function": "transferTouch",
+      "lineno": 105,
+      "sink_class": "control_transfer",
+      "sink_type": "input_transfer",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "source",
+        "target"
+      ],
+      "confidence": "high",
+      "reasoning": "transferTouch directly calls transferTouchGesture with no caller identity capture, permission check, or UID verification before the input transfer.",
+      "aosp_tag": "android-16.0.0_r4"
+    }
+  ]
+}

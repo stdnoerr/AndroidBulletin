@@ -108,6 +108,7 @@ def build_extension_payload(sinks: list[dict],
 _CLASS_TO_TARGET = {
     "file_uri": ("catalogSink", "sinks.model.yml"),
     "state_mutation": ("stateMutationSink", "sinks-state-mutation.model.yml"),
+    "control_transfer": ("controlTransferSink", "sinks-control-transfer.model.yml"),
 }
 
 

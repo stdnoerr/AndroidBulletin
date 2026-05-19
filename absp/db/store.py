@@ -538,6 +538,14 @@ SINK_TYPES = (
     "notification_policy_write",
     "device_policy_write",
     "runtime_perm_write",
+    # control_transfer (PR4.6)
+    "input_transfer",
+    "input_injection",
+    "activity_start",
+    "pending_intent_override",
+    "process_kill",
+    "user_switch",
+    "broadcast_as_user",
 )
 
 # Trust-check enums per class. Union for the same validation reasons.
@@ -559,6 +567,13 @@ TRUST_CHECKS = (
     "enforceCallingPackage",                   # CVE-2023-40105
     "enforceShellOrRootPermission",
     "enforceNotIsolatedCaller",                # CVE-2023-21117
+    # control_transfer (PR4.6) — gate idioms transcribed from the
+    # 5 verified calibration patches. `checkPermission_3arg` and
+    # `enforce_permission_annotation` are reused from the SM enum above.
+    "caller_uid_equality",                     # CVE-2025-0097
+    "propagates_caller_identity",              # CVE-2025-0097, 25-48627
+    "named_caller_predicate",                  # CVE-2023-20918, 23-21266
+    "isCore_or_isSystemApp",                   # CVE-2023-21266 composite
     # universal
     "none_found",
     "other",

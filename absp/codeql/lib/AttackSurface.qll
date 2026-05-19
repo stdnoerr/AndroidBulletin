@@ -161,15 +161,21 @@ predicate stubReachesUntrustedSink(Method m) {
 // ---------------------------------------------------------------------------
 
 import lib.TrustGates
+import lib.ControlTransferGates as CTG
 
 /**
  * Holds if `m`'s body contains a gate of the given `kind`. Kinds:
- *   - "auth"       — any caller-authentication gate (Q4)
- *   - "perm_uid"   — permission check or UID gate (Q5)
- *   - "cross_user" — cross-user or package-ownership gate (Q6)
+ *   - "auth"             — any caller-authentication gate (Q4)
+ *   - "perm_uid"         — permission check or UID gate (Q5)
+ *   - "cross_user"       — cross-user or package-ownership gate (Q6)
+ *   - "state_perm"       — PR 4.5 state_mutation gate set
+ *   - "control_transfer" — PR 4.6 caller-identity-consumption gate
+ *                          (`methodConsumesCallerIdentity` — the per-
+ *                          method aggregate of `isCallerIdentityConsumed`)
  */
 predicate methodHasGate(Method m, string kind) {
-  (kind = "auth" or kind = "perm_uid" or kind = "cross_user" or kind = "state_perm") and
+  (kind = "auth" or kind = "perm_uid" or kind = "cross_user" or
+   kind = "state_perm" or kind = "control_transfer") and
   (
     exists(MethodCall gate | gate.getEnclosingCallable() = m |
       kind = "auth" and authenticatesCaller(gate)
@@ -189,6 +195,11 @@ predicate methodHasGate(Method m, string kind) {
     // UID-comparison expressions live as Expr, not MethodCall.
     (kind = "auth" or kind = "perm_uid" or kind = "state_perm") and
     exists(Expr e | e.getEnclosingCallable() = m and isUidGateExpr(e))
+    or
+    // PR 4.6: caller-identity consumption. The CT gate predicate is
+    // per-(method, sink); we lift it to method level by saying the
+    // method has a gate if at least one sink in it is consumed.
+    kind = "control_transfer" and CTG::methodConsumesCallerIdentity(m)
   )
 }
 
@@ -214,7 +225,8 @@ private predicate directCallEdge(Method caller, Method callee) {
  * take it. Hence "exists ungated path".
  */
 predicate reachableUngatedByKind(Method caller, Method sink, string kind) {
-  (kind = "auth" or kind = "perm_uid" or kind = "cross_user" or kind = "state_perm") and
+  (kind = "auth" or kind = "perm_uid" or kind = "cross_user" or
+   kind = "state_perm" or kind = "control_transfer") and
   (
     caller = sink and not methodHasGate(caller, kind)
     or

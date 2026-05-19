@@ -1103,13 +1103,29 @@ def cost(ctx: click.Context, since: str, group_by: str, limit: int) -> None:
 
 # Shared module-level helpers for codeql + sinks groups. PR4.5 introduced
 # the multi-catalog pivot — both groups need to talk about sink_class.
-_SINK_CLASS_CHOICES = ["file_uri", "state_mutation"]
+_SINK_CLASS_CHOICES = ["file_uri", "state_mutation", "control_transfer"]
 
 
 def _default_sinks_json(sink_class: str) -> Path:
     if sink_class == "file_uri":
         return Path("data") / "sinks.json"
     return Path("data") / f"sinks-{sink_class.replace('_', '-')}.json"
+
+
+def _queries_for_suite(query_id: str, query_ids: tuple[str, ...]) -> list[str]:
+    """Resolve a `--query` value to a list of query ids. Recognises the
+    per-sink-class suite aliases (file_uri_all / state_mutation_all /
+    control_transfer_all) plus 'all' and a bare id."""
+    if query_id == "all":
+        return list(query_ids)
+    if query_id == "file_uri_all":
+        return [q for q in query_ids
+                if not q.startswith("SM") and not q.startswith("CT")]
+    if query_id == "state_mutation_all":
+        return [q for q in query_ids if q.startswith("SM")]
+    if query_id == "control_transfer_all":
+        return [q for q in query_ids if q.startswith("CT")]
+    return [query_id]
 
 
 # ---------------------------------------------------------------------------
@@ -1128,7 +1144,8 @@ def codeql() -> None:
 @click.option("--sinks-json", "sinks_json",
               type=click.Path(path_type=Path), default=None,
               help="Defaults to data/sinks.json for file_uri, "
-                   "data/sinks-state-mutation.json for state_mutation.")
+                   "data/sinks-state-mutation.json for state_mutation, "
+                   "data/sinks-control-transfer.json for control_transfer.")
 def codeql_sync(sink_class: str, sinks_json: Path | None) -> None:
     """Regenerate the sink-class data extension YAML from its JSON mirror."""
     from absp.codeql import sync as cq_sync
@@ -1160,7 +1177,8 @@ def codeql_build(ctx: click.Context, aosp_path: Path, aosp_tag: str) -> None:
 
 @codeql.command(name="run")
 @click.option("--query", "query_id", default="all",
-              help="Q1|Q4|Q5|Q6|SM1|file_uri_all|state_mutation_all|all")
+              help="Q1|Q4|Q5|Q6|SM1|CT1|file_uri_all|state_mutation_all"
+                   "|control_transfer_all|all")
 @click.option("--aosp-tag", "aosp_tag", default="android-16.0.0_r4",
               show_default=True)
 @click.option("--sarif-dir", "sarif_dir",
@@ -1177,16 +1195,7 @@ def codeql_run(ctx: click.Context, query_id: str, aosp_tag: str,
         raise click.ClickException(
             f"CodeQL DB not found at {db_path}. Run `absp codeql build` first."
         )
-    # Aggregate suite shortcuts: file_uri_all -> Q1..Q6,
-    # state_mutation_all -> SM*. The default `all` runs everything.
-    if query_id == "all":
-        queries = list(QUERY_IDS)
-    elif query_id == "file_uri_all":
-        queries = [q for q in QUERY_IDS if not q.startswith("SM")]
-    elif query_id == "state_mutation_all":
-        queries = [q for q in QUERY_IDS if q.startswith("SM")]
-    else:
-        queries = [query_id]
+    queries = _queries_for_suite(query_id, QUERY_IDS)
     bad = [q for q in queries if q not in QUERY_IDS]
     if bad:
         raise click.BadParameter(f"unknown query id(s): {bad}")
@@ -1213,31 +1222,28 @@ def codeql_run(ctx: click.Context, query_id: str, aosp_tag: str,
 @click.option("--sink-class", "sink_class",
               type=click.Choice(_SINK_CLASS_CHOICES + ["all"]),
               default="all", show_default=True,
-              help="Restrict to one catalog (file_uri / state_mutation).")
+              help="Restrict to one catalog (file_uri / state_mutation / "
+                   "control_transfer).")
 @click.option("--query", "query_id", default="all",
-              help="Q1|Q4|Q5|Q6|SM1|file_uri_all|state_mutation_all|all")
+              help="Q1|Q4|Q5|Q6|SM1|CT1|file_uri_all|state_mutation_all"
+                   "|control_transfer_all|all")
 def codeql_validate(manifest_path: Path, corpus: str,
                     sink_class: str, query_id: str) -> None:
     """Run the validate cycle. Builds pre+post-fix DBs per CVE — heavy."""
     from absp.codeql import QUERY_IDS
     from absp.codeql import validate as cq_val
-    # Query selection
-    if query_id == "all":
-        queries = list(QUERY_IDS)
-    elif query_id == "file_uri_all":
-        queries = [q for q in QUERY_IDS if not q.startswith("SM")]
-    elif query_id == "state_mutation_all":
-        queries = [q for q in QUERY_IDS if q.startswith("SM")]
-    else:
-        queries = [query_id]
+    queries = _queries_for_suite(query_id, QUERY_IDS)
     bad = [q for q in queries if q not in QUERY_IDS]
     if bad:
         raise click.BadParameter(f"unknown / reserved query id(s): {bad}")
     # Sink-class filter narrows queries further if requested.
     if sink_class == "file_uri":
-        queries = [q for q in queries if not q.startswith("SM")]
+        queries = [q for q in queries
+                   if not q.startswith("SM") and not q.startswith("CT")]
     elif sink_class == "state_mutation":
         queries = [q for q in queries if q.startswith("SM")]
+    elif sink_class == "control_transfer":
+        queries = [q for q in queries if q.startswith("CT")]
     out = cq_val.validate_all(manifest_path, corpus=corpus, queries=queries)
     click.echo(f"validation report -> {out}")
 

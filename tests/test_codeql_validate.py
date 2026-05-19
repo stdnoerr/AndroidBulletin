@@ -17,8 +17,11 @@ import pytest
 
 from absp.codeql.validate import (
     _load_manifest, _render_markdown,
+    _shared_post_db_for, _project_tag_sha, _fix_is_ancestor_of,
+    _fix_in_tree_at, _commit_author_date,
     CalibrationCVE, CVEValidationResult,
     validate_one, validate_all,
+    PRODUCTION_DB_PROJECTS, PRODUCTION_TAG,
 )
 
 
@@ -161,3 +164,173 @@ def test_validate_one_held_out_propagates(tmp_path):
          patch("absp.codeql.validate.parse_sarif", return_value=[]):
         res = validate_one(cve, "Q1", workspace=tmp_path)
         assert res.held_out is True
+
+
+# ---------------------------------------------------------------------------
+# Shared-production-DB optimisation (PR 4.6 follow-up — 2026-05-19)
+# ---------------------------------------------------------------------------
+
+def test_shared_post_db_rejects_unsupported_project(tmp_path):
+    """Projects outside `PRODUCTION_DB_PROJECTS` fall back to per-CVE
+    post.db build because the production DB only covers
+    `platform/frameworks/base` under the current data/aosp/ layout."""
+    cve = CalibrationCVE(
+        cve="CVE-1", project="platform/packages/providers/MediaProvider",
+        fix_sha="a" * 40, parent_sha="b" * 40,
+        sink_file="f.java", sink_line=0,
+    )
+    assert _shared_post_db_for(cve) is None
+
+
+def test_shared_post_db_rejects_missing_production_db(tmp_path):
+    """When `data/codeql/<tag>/` does not exist, fall back to per-CVE
+    post-fix build."""
+    cve = CalibrationCVE(
+        cve="CVE-2", project="platform/frameworks/base",
+        fix_sha="a" * 40, parent_sha="b" * 40,
+        sink_file="f.java", sink_line=0,
+    )
+    with patch("absp.codeql.validate.DB_ROOT", tmp_path / "absent"):
+        with patch("absp.codeql.validate._fix_in_tree_at",
+                   return_value=True):
+            assert _shared_post_db_for(cve) is None
+
+
+def test_shared_post_db_rejects_fix_not_in_tag(tmp_path):
+    """When the fix is NOT in the tree at the production tag (newer
+    CVE than the tag), fall back to per-CVE post-fix build."""
+    cve = CalibrationCVE(
+        cve="CVE-3", project="platform/frameworks/base",
+        fix_sha="a" * 40, parent_sha="b" * 40,
+        sink_file="f.java", sink_line=0,
+    )
+    (tmp_path / "android-16.0.0_r4").mkdir()
+    with patch("absp.codeql.validate.DB_ROOT", tmp_path):
+        with patch("absp.codeql.validate._fix_in_tree_at",
+                   return_value=False):
+            assert _shared_post_db_for(cve) is None
+
+
+def test_shared_post_db_returns_production_path_when_applicable(tmp_path):
+    """Happy path: project in PRODUCTION_DB_PROJECTS, DB exists, fix is
+    in tree at the production tag — return the production DB path."""
+    cve = CalibrationCVE(
+        cve="CVE-4", project="platform/frameworks/base",
+        fix_sha="a" * 40, parent_sha="b" * 40,
+        sink_file="f.java", sink_line=0,
+    )
+    db_root = tmp_path / "codeql"
+    (db_root / "android-16.0.0_r4").mkdir(parents=True)
+    with patch("absp.codeql.validate.DB_ROOT", db_root), \
+         patch("absp.codeql.validate._fix_in_tree_at",
+               return_value=True):
+        result = _shared_post_db_for(cve)
+        assert result == db_root / "android-16.0.0_r4"
+
+
+def test_fix_in_tree_at_accepts_direct_ancestor(tmp_path):
+    """Strict-ancestor route — fix is reachable from tag directly."""
+    with patch("absp.codeql.validate._project_tag_sha",
+               return_value="d" * 40), \
+         patch("absp.codeql.validate._fix_is_ancestor_of",
+               return_value=True):
+        assert _fix_in_tree_at("platform/frameworks/base",
+                               "a" * 40, "android-16.0.0_r4") is True
+
+
+def test_fix_in_tree_at_accepts_cherry_pick_by_date_margin(tmp_path):
+    """Cherry-pick route — ancestry fails but the fix's author-date is
+    older than tag's by ≥ CHERRY_PICK_MARGIN_DAYS. This is the common
+    case for AOSP security fixes (security branch → release tag with a
+    fresh commit SHA preserving author-date)."""
+    import datetime as dt
+    fix_date = dt.datetime(2024, 1, 1, tzinfo=dt.UTC)
+    tag_date = dt.datetime(2025, 11, 7, tzinfo=dt.UTC)  # ≈ r4
+
+    def _cad(project, sha):
+        return fix_date if sha == "a" * 40 else tag_date
+
+    with patch("absp.codeql.validate._project_tag_sha",
+               return_value="d" * 40), \
+         patch("absp.codeql.validate._fix_is_ancestor_of",
+               return_value=False), \
+         patch("absp.codeql.validate._commit_author_date",
+               side_effect=_cad):
+        assert _fix_in_tree_at("platform/frameworks/base",
+                               "a" * 40, "android-16.0.0_r4") is True
+
+
+def test_fix_in_tree_at_rejects_recent_fix_with_no_margin(tmp_path):
+    """A fix dated AFTER (or just barely before) the tag is rejected —
+    the cherry-pick can't have happened yet."""
+    import datetime as dt
+    fix_date = dt.datetime(2025, 11, 1, tzinfo=dt.UTC)  # 6 days before tag
+    tag_date = dt.datetime(2025, 11, 7, tzinfo=dt.UTC)
+
+    def _cad(project, sha):
+        return fix_date if sha == "a" * 40 else tag_date
+
+    with patch("absp.codeql.validate._project_tag_sha",
+               return_value="d" * 40), \
+         patch("absp.codeql.validate._fix_is_ancestor_of",
+               return_value=False), \
+         patch("absp.codeql.validate._commit_author_date",
+               side_effect=_cad):
+        assert _fix_in_tree_at("platform/frameworks/base",
+                               "a" * 40, "android-16.0.0_r4") is False
+
+
+def test_validate_one_uses_shared_post_db_skips_post_build(tmp_path):
+    """When the production DB is applicable, `validate_one` must NOT
+    call _checkout_into / _build_db for the post-fix phase. The pre-fix
+    side still gets exactly one checkout + one build."""
+    cve = CalibrationCVE(
+        cve="CVE-5", project="platform/frameworks/base",
+        fix_sha="a" * 40, parent_sha="b" * 40,
+        sink_file="f.java", sink_line=0,
+    )
+    workspace = tmp_path / "ws"
+    db_root = tmp_path / "codeql"
+    (db_root / "android-16.0.0_r4").mkdir(parents=True)
+
+    with patch("absp.codeql.validate._checkout_into",
+               return_value=True) as ck, \
+         patch("absp.codeql.validate._build_db",
+               return_value=True) as bd, \
+         patch("absp.codeql.validate._run_query_on_db",
+               return_value=(0, [tmp_path / "s.sarif"])), \
+         patch("absp.codeql.validate.parse_sarif", return_value=[]), \
+         patch("absp.codeql.validate.DB_ROOT", db_root), \
+         patch("absp.codeql.validate._fix_in_tree_at",
+               return_value=True):
+        res = validate_one(cve, "Q1", workspace=workspace)
+        assert res.error is None
+        # Exactly one checkout (pre-fix) + one build (pre-fix). Post is
+        # served by the production DB.
+        assert ck.call_count == 1, \
+            f"expected 1 checkout, got {ck.call_count}: {ck.call_args_list}"
+        assert bd.call_count == 1, \
+            f"expected 1 build, got {bd.call_count}: {bd.call_args_list}"
+
+
+def test_validate_one_falls_back_to_per_cve_post_build(tmp_path):
+    """When the production DB is NOT applicable (other project),
+    validate_one rebuilds the post-fix DB as before — two checkouts,
+    two builds."""
+    cve = CalibrationCVE(
+        cve="CVE-6", project="platform/packages/providers/MediaProvider",
+        fix_sha="a" * 40, parent_sha="b" * 40,
+        sink_file="f.java", sink_line=0,
+    )
+    workspace = tmp_path / "ws"
+    with patch("absp.codeql.validate._checkout_into",
+               return_value=True) as ck, \
+         patch("absp.codeql.validate._build_db",
+               return_value=True) as bd, \
+         patch("absp.codeql.validate._run_query_on_db",
+               return_value=(0, [tmp_path / "s.sarif"])), \
+         patch("absp.codeql.validate.parse_sarif", return_value=[]):
+        res = validate_one(cve, "Q1", workspace=workspace)
+        assert res.error is None
+        assert ck.call_count == 2
+        assert bd.call_count == 2

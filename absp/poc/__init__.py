@@ -40,6 +40,8 @@ IN_MODEL_PIDS: frozenset[str] = frozenset({
     "Q1", "Q4", "Q5", "Q6",
     # PR4.5 state_mutation
     "SM1",
+    # PR4.6 control_transfer
+    "CT1",
 })
 
 
@@ -68,6 +70,11 @@ _SLUG_TO_PID = {
     "state-write-no-perm":            "SM1",   # legacy slug pre-collapse
     "state-write-pkg-unverified":     "SM1",   # legacy SM2 slug
     "clear-before-state-write":       "SM1",   # legacy SM3 slug
+    # PR4.6 control_transfer
+    "control-transfer-no-caller-consumption": "CT1",
+    "transfer-input-no-uid":          "CT1",   # legacy CT1 slug
+    "start-activity-for-caller-unverified": "CT1",   # legacy CT2 slug
+    "pending-intent-flag-override":   "CT1",   # legacy CT3 slug
 }
 
 
@@ -84,9 +91,11 @@ def normalize_query_id(query_id: str) -> str | None:
     if not query_id:
         return None
     qid = query_id.strip()
-    # Direct PID/QID/SMn form: P1..P12, E1..E6 (PoC corpus),
-    # Q1/Q4/Q5/Q6 (PR4), SM1.. (PR4.5+).
-    if re.fullmatch(r"[PEQ]\d{1,2}", qid) or re.fullmatch(r"SM\d{1,2}", qid):
+    # Direct PID/QID/SMn/CTn form: P1..P12, E1..E6 (PoC corpus),
+    # Q1/Q4/Q5/Q6 (PR4), SM1.. (PR4.5+), CT1.. (PR4.6+).
+    if (re.fullmatch(r"[PEQ]\d{1,2}", qid)
+            or re.fullmatch(r"SM\d{1,2}", qid)
+            or re.fullmatch(r"CT\d{1,2}", qid)):
         return qid
     # Lowercase slug form
     if qid.lower() in _SLUG_TO_PID:

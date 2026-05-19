@@ -49,6 +49,78 @@ the sweep produces catalog rows for it.
 
 ---
 
+## CT1 needs path-problem reformulation for multi-entry sinks
+
+**Source:** PR 4.6 sign-off, 2026-05-19.
+
+**Symptom:** CVE-2025-48627's fix gates `startNextMatchingActivity` via
+uid-capture + `setRealCallingUid` (branch (e) of `isCallerIdentityConsumed`).
+The gate predicate is verified to fire on the synthetic fixture
+(`tests/test_control_transfer_gates.py::Idiom3_BuilderSetter`), but on
+the real SARIF the function-level diff between pre- and post-fix DBs
+shows no change at `ActivityTaskManagerService.java`. CT1 fails the
+revised acceptance criterion #6 for this CVE.
+
+**Why:** CT1's `select` reports the function that *contains the sink
+call*, not the entry-point Stub method the gate is on.
+`startNextMatchingActivity` reaches its activity-start sinks through
+a chain (`activityStarter.execute()` etc.) whose sinks live in
+downstream methods (`startActivity`, `startActivityAsUser`). Those
+downstream methods are reachable from many other ungated Stub entries,
+so gating one entry doesn't change the downstream function's
+reachability set.
+
+**Concrete action:**
+
+1. Convert `CT1.ql` from `@kind problem` to `@kind path-problem` so
+   each finding carries an explicit `entry -> ... -> sink` path. Apply
+   the gate suppression at *path* granularity, not at "any-path-exists"
+   granularity.
+2. Or: change the acceptance criterion to "at least one (entry, sink)
+   path that fires pre-fix no longer fires post-fix" — requires path
+   recording in the validate harness too.
+
+**Effort:** ~1 day for CT1 alone. Q1.b's PathGraph experience suggests
+PathGraph can OOM on large corpora; budget extra for that risk. May
+want a coarser fallback (e.g., per-entry-point hit count diff).
+
+---
+
+## CT1 `pending_intent_override` rule misses dispatch-time apply
+
+**Source:** PR 4.6 sign-off, 2026-05-19.
+
+**Symptom:** CVE-2023-20918's fix gates
+`finalIntent.addFlags(opts.getPendingIntentLaunchFlags())` inside
+`PendingIntentRecord.send()`. The current `sink-pending-intent-flags`
+rule matches:
+
+  - `$X.setPendingIntentLaunchFlags(...)` — builder-time setter
+  - `PendingIntent.send($CTX, $CODE, $INTENT, $FLAGS, ...)` — public API
+
+Neither matches the dispatch-time apply call. Result: zero
+`pending_intent_override` catalog rows in `PendingIntentRecord.java`;
+CT1 can't fire there pre- or post-fix.
+
+**Concrete action:** Extend `sink-pending-intent-flags` with a pattern
+that catches dispatch-time apply, e.g.:
+
+```yaml
+- pattern: $INTENT.addFlags(... getPendingIntentLaunchFlags() ...)
+```
+
+(Semgrep doesn't support a free-form `...` inside an arg list like
+this directly; may need `pattern-either` with explicit variants or a
+`pattern-inside` to constrain to `PendingIntentRecord`-shape classes.)
+
+After the rule lands, re-sweep + re-run CT1 + re-validate
+CVE-2023-20918. Expected: catalog gains ~1-2 rows in
+`PendingIntentRecord.java`; held-out passes.
+
+**Effort:** ~half-day, including the validate re-run.
+
+---
+
 ## file_uri write-action variant (PR 4.x candidate)
 
 **Source:** PR 4.5 sign-off, 2026-05-19. Originally misclassified
