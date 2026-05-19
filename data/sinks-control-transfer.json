@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "sink_class": "control_transfer",
-  "generated_at": "2026-05-19T14:33:56+00:00",
+  "generated_at": "2026-05-19T19:20:37+00:00",
   "sinks": [
     {
       "file": "frameworks-base/apex/jobscheduler/service/java/com/android/server/alarm/AlarmManagerService.java",
@@ -679,6 +679,21 @@
       ],
       "confidence": "high",
       "reasoning": "No permission check, UID capture, or caller identity verification precedes the mUserController.stopUser() sink call in stopUserWithDelayedLocking.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/PendingIntentRecord.java",
+      "function": "sendInner",
+      "lineno": 544,
+      "sink_class": "control_transfer",
+      "sink_type": "pending_intent_override",
+      "trust_check": "other",
+      "untrusted_params": [
+        "options",
+        "intent"
+      ],
+      "confidence": "high",
+      "reasoning": "callingUid and callingPid are captured via Binder.getCallingUid/Pid() at method entry and propagated into SafeActivityOptions and downstream transfer calls.",
       "aosp_tag": "android-16.0.0_r4"
     },
     {
@@ -1369,6 +1384,129 @@
     },
     {
       "file": "frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java",
+      "function": "startActivityAsUser",
+      "lineno": 1315,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "callingPid and callingUid captured via Binder before sink; assertPackageMatchesCallingUid and enforceNotIsolatedCaller gate the call; opts carries captured uid.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java",
+      "function": "startNextMatchingActivity",
+      "lineno": 1485,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "origCallingUid and origCallingPid (captured before clearCallingIdentity) are threaded into setRealCallingUid/setRealCallingPid, propagating caller identity to the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java",
+      "function": "startDreamActivityInternal",
+      "lineno": 1573,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "callingUid and callingPid are passed as method parameters (captured by caller before invocation) and threaded into setCallingUid/setCallingPid/setRealCallingUid at the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java",
+      "function": "startActivityAndWait",
+      "lineno": 1608,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "other",
+      "untrusted_params": [
+        "callingPackage",
+        "intent",
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "enforceNotIsolatedCaller called before sink; callingPid/callingUid captured via Binder and threaded into setActivityOptions; assertPackageMatchesCallingUid validates callingPackage.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java",
+      "function": "startActivityWithConfig",
+      "lineno": 1636,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "other",
+      "untrusted_params": [
+        "callingPackage",
+        "intent",
+        "userId",
+        "config",
+        "bOptions"
+      ],
+      "confidence": "high",
+      "reasoning": "enforceNotIsolatedCaller dominates the sink; Binder.getCallingPid/Uid captured and propagated via setActivityOptions before execute().",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java",
+      "function": "startActivityAsCaller",
+      "lineno": 1724,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "other",
+      "untrusted_params": [
+        "intent",
+        "userId",
+        "ignoreTargetSecurity"
+      ],
+      "confidence": "high",
+      "reasoning": "Before sink, checkCallingPermission(START_ACTIVITY_AS_CALLER) and UID equality checks (sourceRecord.app.mUid == SYSTEM_UID or launchedFromUid) gate the transfer.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java",
+      "function": "startVoiceActivity",
+      "lineno": 1774,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [
+        "callingPackage",
+        "callingFeatureId",
+        "callingPid",
+        "callingUid",
+        "intent",
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "enforceCallingPermission(BIND_VOICE_INTERACTION) dominates the sink; assertPackageMatchesCallingUid also validates callingPackage before transfer.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java",
+      "function": "startAssistantActivity",
+      "lineno": 1805,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [
+        "callingPackage",
+        "callingPid",
+        "callingUid",
+        "intent",
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "enforceCallingPermission(BIND_VOICE_INTERACTION) and assertPackageMatchesCallingUid dominate the sink before clearCallingIdentity.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java",
       "function": "startActivityFromRecents",
       "lineno": 1854,
       "sink_class": "control_transfer",
@@ -1377,6 +1515,24 @@
       "untrusted_params": [],
       "confidence": "high",
       "reasoning": "enforceCallingPermission(START_TASKS_FROM_RECENTS) gates the method; callingPid and callingUid captured via Binder and propagated to sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java",
+      "function": "startActivityFromGameSession",
+      "lineno": 1887,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [
+        "callingUid",
+        "callingPid",
+        "callingPackage",
+        "intent",
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "checkCallingPermission(MANAGE_GAME_ACTIVITY) gates the method and throws SecurityException if not granted, dominating the sink.",
       "aosp_tag": "android-16.0.0_r4"
     },
     {
@@ -1394,7 +1550,7 @@
         "referrer"
       ],
       "confidence": "high",
-      "reasoning": "clearCallingIdentity() removes caller identity before the sink; no prior uid capture, permission check, or identity propagation gates the startActivityAsUser call.",
+      "reasoning": "clearCallingIdentity() removes caller identity before startActivityAsUser; no prior uid capture, permission check, or identity propagation gates the sink.",
       "aosp_tag": "android-16.0.0_r4"
     },
     {
@@ -1408,12 +1564,26 @@
         "callerPackage",
         "intent",
         "resultTo",
-        "userId",
-        "startFlags",
-        "options"
+        "userId"
       ],
       "confidence": "high",
       "reasoning": "No uid capture, permission check, or identity propagation precedes the sink call; caller identity is not verified before the activity start transfer.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java",
+      "function": "startActivityWithScreenshot",
+      "lineno": 6669,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "other",
+      "untrusted_params": [
+        "callingUid",
+        "callingPid",
+        "callingPackage"
+      ],
+      "confidence": "high",
+      "reasoning": "Binder.getCallingUid() is captured and passed via setRealCallingUid() to the starter builder, propagating real caller identity before the activity start.",
       "aosp_tag": "android-16.0.0_r4"
     },
     {
@@ -1428,7 +1598,7 @@
         "options"
       ],
       "confidence": "high",
-      "reasoning": "enforceTaskPermission('startConfirmDeviceCredentialIntent') dominates the sink, checking caller permission before the activity start.",
+      "reasoning": "enforceTaskPermission('startConfirmDeviceCredentialIntent') dominates the sink, checking caller's permission before the activity start.",
       "aosp_tag": "android-16.0.0_r4"
     },
     {
@@ -1443,7 +1613,7 @@
         "userState"
       ],
       "confidence": "high",
-      "reasoning": "LocalService.switchUser directly calls mRootWindowContainer.switchUser with no caller UID capture, permission check, or identity verification before the transfer.",
+      "reasoning": "LocalService is an internal API called by trusted system components; no Binder caller identity capture or permission check is present before the switchUser sink.",
       "aosp_tag": "android-16.0.0_r4"
     },
     {
@@ -1457,7 +1627,23 @@
         "callingPackage"
       ],
       "confidence": "high",
-      "reasoning": "callingPid and callingUid are captured via Binder before clearCallingIdentity and propagated directly into startActivityFromRecents sink args.",
+      "reasoning": "callingPid and callingUid are captured via Binder.getCallingPid/Uid() before clearCallingIdentity and propagated directly into startActivityFromRecents sink args.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/AppTaskImpl.java",
+      "function": "startActivity",
+      "lineno": 351,
+      "sink_class": "control_transfer",
+      "sink_type": "activity_start",
+      "trust_check": "other",
+      "untrusted_params": [
+        "callingPackage",
+        "intent",
+        "whoThread"
+      ],
+      "confidence": "high",
+      "reasoning": "callingPid and callingUid captured via Binder before sink; threaded into setActivityOptions. Also checkCallerOrSystemOrRoot and assertPackageMatchesCallingUid gate the call.",
       "aosp_tag": "android-16.0.0_r4"
     },
     {

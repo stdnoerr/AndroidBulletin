@@ -15,7 +15,13 @@ import lib.ControlTransferGates
 
 from MethodCall sink, Method enclosing, string verdict
 where
-  sink.getMethod().getDeclaringType().hasName("Sinks") and
+  // The synthetic sinks live on Sinks class (transferToHost,
+  // injectInputEvent, killBackgroundProcesses, send, obtainStarter,
+  // setRealCalling* etc.). For PR 4.6.2 we also accept addFlags on
+  // any class — that's the dispatch-time apply pattern matched in
+  // CVE-2023-20918's fix.
+  (sink.getMethod().getDeclaringType().hasName("Sinks")
+   or sink.getMethod().getName() = "addFlags") and
   enclosing = sink.getEnclosingCallable() and
   (
     isCallerIdentityConsumed(enclosing, sink) and verdict = "GATED"

@@ -64,6 +64,20 @@ rules:
       - pattern: $X.startNextMatchingActivity(...)
       - pattern: $X.startActivityWithConfig(...)
       - pattern: $X.startActivityFromRecents(...)
+      # PR 4.6.2 — Builder-pattern dispatch for ActivityStarter chains.
+      # CVE-2025-48627's fix gate (setRealCallingUid) lives in the
+      # Builder chain `obtainStarter(...).set*().set*().execute()`.
+      # We match the *chain origin* (`obtainStarter(...)`) rather than
+      # `.execute()` for two reasons:
+      #   1. `.execute()` is too generic (matches Runnable.execute,
+      #      ExecutorService.execute, etc.) and semgrep can't enforce
+      #      receiver-type ActivityStarter without classpath.
+      #   2. `obtainStarter` is unique to ActivityStartController, so
+      #      every match is by construction an activity_start sink.
+      # Verified hit count (android-16.0.0_r4): 13 sites across
+      # ActivityTaskManagerService.java + AppTaskImpl.java +
+      # RecentsAnimation.java + Task.java.
+      - pattern: $X.obtainStarter(...)
 
   # 4. PendingIntent flag override / immutability bypass (CVE-2023-20918).
   - id: sink-pending-intent-flags
@@ -77,6 +91,12 @@ rules:
       - pattern: $X.setPendingIntentLaunchFlags(...)
       - pattern: PendingIntent.send($CTX, $CODE, $INTENT, $FLAGS, ...)
       - pattern: $PI.send($CTX, $CODE, $INTENT, $FLAGS, ...)
+      # PR 4.6.2 — dispatch-time launch-flag apply. CVE-2023-20918's
+      # fix gates `finalIntent.addFlags(opts.getPendingIntentLaunchFlags())`
+      # inside PendingIntentRecord.send. The CALL-time apply is what
+      # actually escalates the wrapped Intent's authority, so it's the
+      # true control_transfer sink for that family.
+      - pattern: $INTENT.addFlags($X.getPendingIntentLaunchFlags())
 
   # 5. Process lifecycle (CVE-2023-21266 family). killBackgroundProcesses
   #    + killUid + family.

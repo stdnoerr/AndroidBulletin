@@ -68,3 +68,35 @@ def test_sink_types_recognised_by_store():
         st = rule["metadata"]["sink_type"]
         assert st in SINK_TYPES, \
             f"sink_type {st!r} (rule {rule['id']}) not in SINK_TYPES"
+
+
+def test_pr462_activity_start_rule_includes_obtainstarter():
+    """PR 4.6.2 — sink-activity-start-privileged must catch the
+    ActivityStarter Builder origin (`obtainStarter`) so CT1 sees
+    CVE-2025-48627's call chain."""
+    text = RULES_PATH.read_text()
+    assert "obtainStarter" in text, \
+        "sink-activity-start-privileged must match $X.obtainStarter(...)"
+
+
+def test_pr462_pending_intent_rule_includes_addflags():
+    """PR 4.6.2 — sink-pending-intent-flags must catch the
+    dispatch-time apply (`addFlags(getPendingIntentLaunchFlags())`) so
+    CT1 sees CVE-2023-20918's gated site."""
+    text = RULES_PATH.read_text()
+    assert "addFlags" in text, \
+        "sink-pending-intent-flags must match $INTENT.addFlags($X.getPendingIntentLaunchFlags())"
+    assert "getPendingIntentLaunchFlags" in text
+
+
+def test_pr462_ast_shape_predicate_covers_new_sinks():
+    """PR 4.6.2 — ControlTransferSinks.qll's AST-shape predicate
+    (`isControlTransferSinkByShape`) must include the new patterns so
+    the validation-mode wildcard fallback recognises them."""
+    qll = (Path(__file__).resolve().parent.parent
+           / "absp" / "codeql" / "lib"
+           / "ControlTransferSinks.qll").read_text()
+    assert "obtainStarter" in qll, \
+        "AST-shape predicate must include obtainStarter for activity_start"
+    assert "addFlags" in qll, \
+        "AST-shape predicate must include addFlags for pending_intent_override"

@@ -545,6 +545,18 @@ extensions:
     - stopUserWithDelayedLocking
     - none_found
     - high
+  - - frameworks-base/services/core/java/com/android/server/am/PendingIntentRecord.java
+    - 544
+    - pending_intent_override
+    - sendInner
+    - other
+    - high
+  - - services/core/java/com/android/server/am/PendingIntentRecord.java
+    - 544
+    - pending_intent_override
+    - sendInner
+    - other
+    - high
   - - frameworks-base/services/core/java/com/android/server/am/UserController.java
     - 4647
     - user_switch
@@ -1110,6 +1122,102 @@ extensions:
     - none_found
     - high
   - - frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java
+    - 1315
+    - activity_start
+    - startActivityAsUser
+    - other
+    - high
+  - - services/core/java/com/android/server/wm/ActivityTaskManagerService.java
+    - 1315
+    - activity_start
+    - startActivityAsUser
+    - other
+    - high
+  - - frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java
+    - 1485
+    - activity_start
+    - startNextMatchingActivity
+    - other
+    - high
+  - - services/core/java/com/android/server/wm/ActivityTaskManagerService.java
+    - 1485
+    - activity_start
+    - startNextMatchingActivity
+    - other
+    - high
+  - - frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java
+    - 1573
+    - activity_start
+    - startDreamActivityInternal
+    - other
+    - high
+  - - services/core/java/com/android/server/wm/ActivityTaskManagerService.java
+    - 1573
+    - activity_start
+    - startDreamActivityInternal
+    - other
+    - high
+  - - frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java
+    - 1608
+    - activity_start
+    - startActivityAndWait
+    - other
+    - high
+  - - services/core/java/com/android/server/wm/ActivityTaskManagerService.java
+    - 1608
+    - activity_start
+    - startActivityAndWait
+    - other
+    - high
+  - - frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java
+    - 1636
+    - activity_start
+    - startActivityWithConfig
+    - other
+    - high
+  - - services/core/java/com/android/server/wm/ActivityTaskManagerService.java
+    - 1636
+    - activity_start
+    - startActivityWithConfig
+    - other
+    - high
+  - - frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java
+    - 1724
+    - activity_start
+    - startActivityAsCaller
+    - other
+    - high
+  - - services/core/java/com/android/server/wm/ActivityTaskManagerService.java
+    - 1724
+    - activity_start
+    - startActivityAsCaller
+    - other
+    - high
+  - - frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java
+    - 1774
+    - activity_start
+    - startVoiceActivity
+    - enforceCallingPermission
+    - high
+  - - services/core/java/com/android/server/wm/ActivityTaskManagerService.java
+    - 1774
+    - activity_start
+    - startVoiceActivity
+    - enforceCallingPermission
+    - high
+  - - frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java
+    - 1805
+    - activity_start
+    - startAssistantActivity
+    - enforceCallingPermission
+    - high
+  - - services/core/java/com/android/server/wm/ActivityTaskManagerService.java
+    - 1805
+    - activity_start
+    - startAssistantActivity
+    - enforceCallingPermission
+    - high
+  - - frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java
     - 1854
     - activity_start
     - startActivityFromRecents
@@ -1120,6 +1228,18 @@ extensions:
     - activity_start
     - startActivityFromRecents
     - other
+    - high
+  - - frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java
+    - 1887
+    - activity_start
+    - startActivityFromGameSession
+    - enforceCallingPermission
+    - high
+  - - services/core/java/com/android/server/wm/ActivityTaskManagerService.java
+    - 1887
+    - activity_start
+    - startActivityFromGameSession
+    - enforceCallingPermission
     - high
   - - frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java
     - 3005
@@ -1144,6 +1264,18 @@ extensions:
     - activity_start
     - startActivityAsUser
     - none_found
+    - high
+  - - frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java
+    - 6669
+    - activity_start
+    - startActivityWithScreenshot
+    - other
+    - high
+  - - services/core/java/com/android/server/wm/ActivityTaskManagerService.java
+    - 6669
+    - activity_start
+    - startActivityWithScreenshot
+    - other
     - high
   - - frameworks-base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java
     - 7366
@@ -1179,6 +1311,18 @@ extensions:
     - 175
     - activity_start
     - moveToFront
+    - other
+    - high
+  - - frameworks-base/services/core/java/com/android/server/wm/AppTaskImpl.java
+    - 351
+    - activity_start
+    - startActivity
+    - other
+    - high
+  - - services/core/java/com/android/server/wm/AppTaskImpl.java
+    - 351
+    - activity_start
+    - startActivity
     - other
     - high
   - - frameworks-base/services/core/java/com/android/server/wm/WindowManagerService.java

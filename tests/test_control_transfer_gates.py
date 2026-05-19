@@ -46,6 +46,16 @@ EXPECTED_GATED: dict[str, set[str]] = {
     },
     "Idiom4_CompositeOrGate.java": {"killBackgroundProcesses"},
     "Idiom5_NamedPredicate.java": {"send"},
+    # PR 4.6.2 — CVE-2025-48627 (CT1's catalog gap fix). The fix
+    # captures Binder.getCallingUid() and threads it into
+    # setRealCallingUid; the entry method's `obtainStarter` catalog
+    # sink is reached with branch (e) firing.
+    "Idiom6_ActivityStarterBuilder.java": {"obtainStarter", "setRealCallingUid"},
+    "Idiom6_ActivityStarterBuilderPreFix.java": set(),  # arg is r.launchedFromUid
+    # PR 4.6.2 — CVE-2023-20918 (CT1's catalog gap fix). isCallerRecents
+    # is a named caller predicate consuming Binder.getCallingUid().
+    "Idiom7_PendingIntentAddFlags.java": {"addFlags"},
+    "Idiom7_PendingIntentAddFlagsPreFix.java": set(),  # unconditional
     "Baseline_NoGate.java": set(),  # nothing should fire GATED here
 }
 

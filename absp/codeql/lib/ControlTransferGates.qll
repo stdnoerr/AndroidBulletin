@@ -231,19 +231,76 @@ predicate isCallerIdentityConsumed(Method enclosing, MethodCall sink) {
 }
 
 /**
- * Convenience: holds if the *method* `m` exhibits at least one
- * caller-identity consumption pattern for SOME sink it contains.
- * Used by CT1's call-graph closure as the "this method has a gate"
- * marker, mirroring `methodHasGate(m, kind)` for state_mutation.
+ * Holds if `m` exhibits at least one gate IDIOM at the method-body
+ * level — used by CT1's call-graph closure to decide whether a path
+ * through `m` is suppressed (`methodHasGate(m, "control_transfer")`).
  *
- * Note this is intentionally lax: it does not require the gate to
- * cover every sink in the method, only that the method participates
- * in a gate pattern at all. The per-sink predicate above stays
- * available for the precise version.
+ * Distinct from `isCallerIdentityConsumed(m, sink)` (the per-sink
+ * predicate above) because:
+ *
+ *   - The per-sink form's branch (c) "callerExpr is passed as sink
+ *     argument" trivially fires on *any* MethodCall that happens to
+ *     receive `callingUid` (e.g. `Log.d(tag, "uid=" + callingUid)`
+ *     or `UserHandle.formatUid(tag, callingUid)`). Aggregating
+ *     per-sink → per-method via existential quantification turns
+ *     that into a false-positive gate: any method that uses
+ *     callingUid for logging/formatting becomes "gated" and the
+ *     call-graph reachability stops at it.
+ *
+ *   - The actual *gate* idioms are method-level: a perm check exists
+ *     somewhere in the body, OR an equality-test guard exists, OR a
+ *     named caller predicate is called, OR a builder setter for
+ *     real-calling-* runs.
+ *
+ * Branch (c) is therefore deliberately excluded from the per-method
+ * form. The per-sink form (`isCallerIdentityConsumed`) keeps all
+ * five branches for the path-level verdict at the sink-emit site.
+ *
+ * Verified false-positive case the per-sink aggregate produced
+ * (PR 4.6.2 diagnostic, pre-fix DB for CVE-2023-20918):
+ *
+ *   PendingIntentRecord.sendInner body contains
+ *     UserHandle.formatUid(tag, callingUid)
+ *   which is a logging helper — NOT a gate. The per-sink aggregate
+ *   fired branch (c) on that MethodCall, marked sendInner "gated",
+ *   and the path-graph excluded it as a source even though the
+ *   ungated dispatch-time `addFlags(opts.getPendingIntentLaunchFlags())`
+ *   was right below.
  */
 predicate methodConsumesCallerIdentity(Method m) {
-  exists(MethodCall sink |
-    sink.getEnclosingCallable() = m and
-    isCallerIdentityConsumed(m, sink)
+  exists(Expr callerExpr |
+    callerExpr.getEnclosingCallable() = m and
+    isCallerIdentityExpr(callerExpr)
+  ) and
+  (
+    // (a) perm-check call exists in body
+    exists(MethodCall check |
+      check.getEnclosingCallable() = m and
+      isPermCheckCall(check)
+    )
+    or
+    // (b) equality test of caller-identity inside an if-condition
+    exists(EqualityTest eq, IfStmt ifs |
+      eq.getEnclosingCallable() = m and
+      ifs.getCondition().getAChildExpr*() = eq and
+      isCallerIdentityExpr(eq.getAnOperand())
+    )
+    or
+    // (d) named caller predicate consuming caller-identity in body
+    exists(MethodCall pred |
+      pred.getEnclosingCallable() = m and
+      isNamedCallerPredicateCall(pred) and
+      (
+        exists(Expr arg | arg = pred.getAnArgument() and isCallerIdentityExpr(arg))
+        or pred.getNumArgument() = 0
+      )
+    )
+    or
+    // (e) setRealCalling* / setCalling* consuming caller-identity
+    exists(MethodCall setter |
+      setter.getEnclosingCallable() = m and
+      isCallerPropagationSetterCall(setter) and
+      exists(Expr arg | arg = setter.getAnArgument() and isCallerIdentityExpr(arg))
+    )
   )
 }

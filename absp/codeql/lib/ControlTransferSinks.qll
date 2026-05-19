@@ -69,18 +69,33 @@ predicate isControlTransferSinkByShape(Expr e, string sinkType) {
      mc.getMethod().getName() in [
        "startActivityAsUser", "startActivityAsCaller",
        "startNextMatchingActivity", "startActivityWithConfig",
-       "startActivityFromRecents"
+       "startActivityFromRecents",
+       // PR 4.6.2 — ActivityStarter Builder origin. CVE-2025-48627's
+       // fix lives in the obtainStarter().set*().execute() chain.
+       "obtainStarter"
      ])
     or
     // pending_intent_override
     (sinkType = "pending_intent_override" and
-     mc.getMethod().getName() in [
-       "setPendingIntentLaunchFlags", "send"
-     ] and
-     // restrict the bare `send` shape to PendingIntent receivers so we
-     // don't match every send() in the codebase
-     (mc.getMethod().getName() = "setPendingIntentLaunchFlags" or
-      mc.getQualifier().getType().(RefType).hasName("PendingIntent")))
+     (
+       mc.getMethod().getName() in [
+         "setPendingIntentLaunchFlags", "send"
+       ] and
+       // restrict the bare `send` shape to PendingIntent receivers so
+       // we don't match every send() in the codebase
+       (mc.getMethod().getName() = "setPendingIntentLaunchFlags" or
+        mc.getQualifier().getType().(RefType).hasName("PendingIntent"))
+       or
+       // PR 4.6.2 — CVE-2023-20918's gated dispatch-time apply:
+       //   finalIntent.addFlags(opts.getPendingIntentLaunchFlags())
+       // Match a `.addFlags(...)` whose arg is a `.getPendingIntentLaunchFlags()`
+       // call on something.
+       mc.getMethod().getName() = "addFlags" and
+       exists(MethodCall inner |
+         inner = mc.getAnArgument() and
+         inner.getMethod().getName() = "getPendingIntentLaunchFlags"
+       )
+     ))
     or
     // process_kill
     (sinkType = "process_kill" and
