@@ -1,0 +1,1477 @@
+{
+  "schema_version": 1,
+  "sink_class": "state_mutation",
+  "generated_at": "2026-05-16T17:25:48+00:00",
+  "sinks": [
+    {
+      "file": "frameworks-base/core/java/android/app/UiAutomationConnection.java",
+      "function": "grantRuntimePermission",
+      "lineno": 366,
+      "sink_class": "state_mutation",
+      "sink_type": "runtime_perm_write",
+      "trust_check": "other",
+      "untrusted_params": [
+        "packageName",
+        "permission",
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "Gate is `throwIfCalledByNotTrustedUidLocked()`, a custom UID-whitelist check, not a standard permission enforcement idiom.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/core/java/android/app/UiAutomationConnection.java",
+      "function": "revokeRuntimePermission",
+      "lineno": 386,
+      "sink_class": "state_mutation",
+      "sink_type": "runtime_perm_write",
+      "trust_check": "other",
+      "untrusted_params": [
+        "packageName",
+        "permission",
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "Gate is `throwIfCalledByNotTrustedUidLocked()`, a custom UID-whitelist check, not a standard permission enforcement API.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/accessibility/java/com/android/server/accessibility/AbstractAccessibilityServiceConnection.java",
+      "function": "setAnimationScale",
+      "lineno": 2801,
+      "sink_class": "state_mutation",
+      "sink_type": "settings_put",
+      "trust_check": "other",
+      "untrusted_params": [
+        "scale"
+      ],
+      "confidence": "medium",
+      "reasoning": "enforceCurrentUserIfVisibleBackgroundEnabled() is called before the write, but this is a user-visibility check, not a permission/UID trust check for the caller.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/accessibility/java/com/android/server/accessibility/AbstractAccessibilityServiceConnection.java",
+      "function": "setAnimationScale",
+      "lineno": 2803,
+      "sink_class": "state_mutation",
+      "sink_type": "settings_put",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "medium",
+      "reasoning": "enforceCurrentUserIfVisibleBackgroundEnabled() is called before the sink; this is a non-canonical user-identity check, not a standard permission gate.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/accessibility/java/com/android/server/accessibility/AbstractAccessibilityServiceConnection.java",
+      "function": "setAnimationScale",
+      "lineno": 2807,
+      "sink_class": "state_mutation",
+      "sink_type": "settings_put",
+      "trust_check": "other",
+      "untrusted_params": [
+        "scale"
+      ],
+      "confidence": "medium",
+      "reasoning": "enforceCurrentUserIfVisibleBackgroundEnabled() is called before the write, but it checks user visibility, not a permission gate on the caller's authority to mutate global settings.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/accessibility/java/com/android/server/accessibility/AccessibilityManagerService.java",
+      "function": "disableAccessibilityMenuToMigrateIfNeeded",
+      "lineno": 1227,
+      "sink_class": "state_mutation",
+      "sink_type": "package_state_write",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "disableAccessibilityMenuToMigrateIfNeeded is a private internal method called by the service itself; no caller permission check is visible before the setComponentEnabledSetting sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/adb/AdbService.java",
+      "function": "systemReady",
+      "lineno": 253,
+      "sink_class": "state_mutation",
+      "sink_type": "settings_put",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "systemReady() is called internally by SystemServer during boot; no caller permission check exists, but values come from system properties only.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/adb/AdbService.java",
+      "function": "systemReady",
+      "lineno": 255,
+      "sink_class": "state_mutation",
+      "sink_type": "settings_put",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "systemReady() is an internal lifecycle method called by SystemServer; no caller permission check guards the Settings.Global.putInt sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/ActivityManagerService.java",
+      "function": "setDebugApp",
+      "lineno": 7608,
+      "sink_class": "state_mutation",
+      "sink_type": "settings_put",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [
+        "packageName"
+      ],
+      "confidence": "high",
+      "reasoning": "enforceCallingPermission(SET_DEBUG_APP) is called at line 7598 before the Settings.Global.putString sink at 7608.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/ActivityManagerService.java",
+      "function": "setDebugApp",
+      "lineno": 7611,
+      "sink_class": "state_mutation",
+      "sink_type": "settings_put",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [
+        "packageName",
+        "waitForDebugger",
+        "persistent"
+      ],
+      "confidence": "high",
+      "reasoning": "enforceCallingPermission(SET_DEBUG_APP) is called at line 7598 before any state write, gating the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/ActivityManagerService.java",
+      "function": "setAlwaysFinish",
+      "lineno": 7703,
+      "sink_class": "state_mutation",
+      "sink_type": "settings_put",
+      "trust_check": "enforceCallingPermission",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "enforceCallingPermission(SET_ALWAYS_FINISH) called at line 7698 before the Settings.Global.putInt sink; no untrusted params flow in.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/ActivityManagerService.java",
+      "function": "systemReady",
+      "lineno": 9158,
+      "sink_class": "state_mutation",
+      "sink_type": "package_state_write",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "systemReady is an internal system bootstrap method called by the framework itself; no caller permission check is present, but no external params flow into the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/ActivityManagerService.java",
+      "function": "startInstrumentation",
+      "lineno": 14721,
+      "sink_class": "state_mutation",
+      "sink_type": "appops_set_mode",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Caller must be root/shell/system UID or active instrumentation (line 14625-14635) before reaching the appops write; UID-based gate enforced.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/ActivityManagerService.java",
+      "function": "finishInstrumentationLocked",
+      "lineno": 14981,
+      "sink_class": "state_mutation",
+      "sink_type": "appops_set_mode",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "finishInstrumentationLocked is an internal locked helper; sink uses app.uid/packageName from ProcessRecord, no caller trust check in this method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/am/BatteryStatsService.java",
+      "function": "setChargingStateUpdateDelayMillis",
+      "lineno": 3667,
+      "sink_class": "state_mutation",
+      "sink_type": "settings_put",
+      "trust_check": "other",
+      "untrusted_params": [
+        "delayMillis"
+      ],
+      "confidence": "high",
+      "reasoning": "@EnforcePermission(POWER_SAVER) annotation causes super.setChargingStateUpdateDelayMillis_enforcePermission() call before the Settings.Global write.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/appop/AppOpsService.java",
+      "function": "pruneOpLocked",
+      "lineno": 2089,
+      "sink_class": "state_mutation",
+      "sink_type": "appops_set_mode",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "op",
+        "uid",
+        "packageName"
+      ],
+      "confidence": "high",
+      "reasoning": "pruneOpLocked is a private internal method with no caller trust check; it is called from within the service without any permission gate in its body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/appop/AppOpsService.java",
+      "function": "updatePermissionRevokedCompat",
+      "lineno": 2392,
+      "sink_class": "state_mutation",
+      "sink_type": "runtime_perm_write",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "uid",
+        "switchCode",
+        "mode"
+      ],
+      "confidence": "high",
+      "reasoning": "updatePermissionRevokedCompat is a private helper; no caller-trust check in its body. Binder.clearCallingIdentity() is used, not a permission gate.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/appop/AppOpsService.java",
+      "function": "updatePermissionRevokedCompat",
+      "lineno": 2416,
+      "sink_class": "state_mutation",
+      "sink_type": "runtime_perm_write",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "uid",
+        "switchCode",
+        "mode"
+      ],
+      "confidence": "high",
+      "reasoning": "updatePermissionRevokedCompat is a private helper; no caller-trust check exists within it. Binder.clearCallingIdentity() is used, not a permission gate.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/appop/AppOpsService.java",
+      "function": "setMode",
+      "lineno": 2481,
+      "sink_class": "state_mutation",
+      "sink_type": "appops_set_mode",
+      "trust_check": "other",
+      "untrusted_params": [
+        "packageName",
+        "mode",
+        "uid"
+      ],
+      "confidence": "high",
+      "reasoning": "enforceManageAppOpsModes(Binder.getCallingPid(), Binder.getCallingUid(), uid) is called before the sink \u2014 a custom non-canonical permission gate.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/appop/AppOpsService.java",
+      "function": "resetAllModes",
+      "lineno": 2719,
+      "sink_class": "state_mutation",
+      "sink_type": "appops_set_mode",
+      "trust_check": "other",
+      "untrusted_params": [
+        "reqPackageName"
+      ],
+      "confidence": "high",
+      "reasoning": "enforceManageAppOpsModes(callingPid, callingUid, reqUid) is called at line 2642 before the sink; reqPackageName filters but is not caller-verified.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/appop/AppOpsService.java",
+      "function": "onShellCommand",
+      "lineno": 5862,
+      "sink_class": "state_mutation",
+      "sink_type": "appops_set_mode",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "onShellCommand is a shell command entry point; Binder/ShellCommand framework restricts callers to shell/root UIDs before dispatch.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/appop/AppOpsService.java",
+      "function": "onShellCommand",
+      "lineno": 5868,
+      "sink_class": "state_mutation",
+      "sink_type": "appops_set_mode",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "onShellCommand is a shell command entry point; ShellCommand framework restricts callers to shell/root UIDs before dispatch.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/appop/AppOpsService.java",
+      "function": "onShellCommand",
+      "lineno": 5873,
+      "sink_class": "state_mutation",
+      "sink_type": "appops_set_mode",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "onShellCommand is a shell command entry point; Android framework restricts shell commands to shell/root UIDs via ShellCommand infrastructure before dispatch.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/appop/AppOpsService.java",
+      "function": "setRestriction",
+      "lineno": 7543,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "code",
+        "restricted",
+        "excludedPackageTags",
+        "userId"
+      ],
+      "confidence": "medium",
+      "reasoning": "The setRestriction method in ClientUserRestrictionState has no visible permission or UID check before writing user restriction state.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/audio/AudioService.java",
+      "function": "onReceive",
+      "lineno": 11602,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "intent"
+      ],
+      "confidence": "high",
+      "reasoning": "BroadcastReceiver.onReceive has no caller permission check; userId and action come directly from the intent without verification.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/audio/AudioService.java",
+      "function": "onReceive",
+      "lineno": 11611,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "intent"
+      ],
+      "confidence": "high",
+      "reasoning": "BroadcastReceiver.onReceive handles ACTION_USER_FOREGROUND; userId comes from intent extras with no caller identity check before setUserRestriction.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/clipboard/ClipboardService.java",
+      "function": "setClipboardAccessNotificationsEnabledForUser",
+      "lineno": 573,
+      "sink_class": "state_mutation",
+      "sink_type": "settings_put",
+      "trust_check": "other",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "checkCallingOrSelfPermission(MANAGE_CLIPBOARD_ACCESS_NOTIFICATION) gates the write, but userId is not verified against the caller's identity.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/location/LocationManagerService.java",
+      "function": "refreshAppOpsRestrictions",
+      "lineno": 1765,
+      "sink_class": "state_mutation",
+      "sink_type": "appops_set_mode",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "refreshAppOpsRestrictions is a private internal method called from system callbacks; no caller permission check visible. All inputs derive from internal system state.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/location/LocationManagerService.java",
+      "function": "refreshAppOpsRestrictions",
+      "lineno": 1765,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "refreshAppOpsRestrictions is a private internal method called from system callbacks; no caller permission check visible in the method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/location/LocationManagerService.java",
+      "function": "refreshAppOpsRestrictions",
+      "lineno": 1771,
+      "sink_class": "state_mutation",
+      "sink_type": "appops_set_mode",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "refreshAppOpsRestrictions is a private internal method called from system callbacks; no caller permission check visible before the appops state write.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/location/LocationManagerService.java",
+      "function": "refreshAppOpsRestrictions",
+      "lineno": 1771,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "refreshAppOpsRestrictions is a private internal method called from system callbacks; no caller permission check is present in the method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/media/projection/MediaProjectionManagerService.java",
+      "function": "start",
+      "lineno": 1279,
+      "sink_class": "state_mutation",
+      "sink_type": "appops_set_mode",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "validateCallingPackageName checks caller's package matches session owner; uid/packageName are stored fields from session creation, not caller-supplied params.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/media/projection/MediaProjectionManagerService.java",
+      "function": "start",
+      "lineno": 1292,
+      "sink_class": "state_mutation",
+      "sink_type": "appops_set_mode",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "validateCallingPackageName check gates entry; uid/packageName are stored fields from token creation, not caller-supplied params. Binder identity cleared before appops write.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/media/projection/MediaProjectionManagerService.java",
+      "function": "stop",
+      "lineno": 1334,
+      "sink_class": "state_mutation",
+      "sink_type": "appops_set_mode",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Caller verified via `isCurrentProjection(asBinder())` \u2014 only the active projection's own binder token may invoke stop; uid/packageName are stored instance fields set at creation.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/media/projection/MediaProjectionManagerService.java",
+      "function": "stop",
+      "lineno": 1344,
+      "sink_class": "state_mutation",
+      "sink_type": "appops_set_mode",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Caller verified via `isCurrentProjection(asBinder())` \u2014 only the active projection's own binder token may call stop; uid/packageName are stored fields, not caller-supplied params.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/CrossProfileAppsServiceImpl.java",
+      "function": "setInteractAcrossProfilesAppOpForProfileOrThrow",
+      "lineno": 527,
+      "sink_class": "state_mutation",
+      "sink_type": "appops_set_mode",
+      "trust_check": "other",
+      "untrusted_params": [
+        "packageName",
+        "newMode"
+      ],
+      "confidence": "high",
+      "reasoning": "Caller checked via isPermissionGranted(INTERACT_ACROSS_USERS/FULL) and isPermissionGranted(MANAGE_APP_OPS_MODES/CONFIGURE_INTERACT_ACROSS_PROFILES) in setInteractAcrossProfilesAppOp before reaching sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/CrossProfileAppsServiceImpl.java",
+      "function": "setInteractAcrossProfilesAppOpForProfileOrThrow",
+      "lineno": 530,
+      "sink_class": "state_mutation",
+      "sink_type": "appops_set_mode",
+      "trust_check": "other",
+      "untrusted_params": [
+        "packageName",
+        "newMode"
+      ],
+      "confidence": "high",
+      "reasoning": "Caller checked via isPermissionGranted(INTERACT_ACROSS_USERS_FULL/INTERACT_ACROSS_USERS) and isPermissionGranted(MANAGE_APP_OPS_MODES/CONFIGURE_INTERACT_ACROSS_PROFILES) in setInteractAcrossProfilesAppOp before reaching sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/IPackageManagerBase.java",
+      "function": "addCrossProfileIntentFilter",
+      "lineno": 159,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "intentFilter",
+        "ownerPackage",
+        "sourceUserId",
+        "targetUserId",
+        "flags"
+      ],
+      "confidence": "high",
+      "reasoning": "No permission check, UID validation, or caller verification visible in addCrossProfileIntentFilter before delegating to mService.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/IPackageManagerBase.java",
+      "function": "grantRuntimePermission",
+      "lineno": 869,
+      "sink_class": "state_mutation",
+      "sink_type": "runtime_perm_write",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "packageName",
+        "permName",
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "No permission check in this method body; it delegates directly to PermissionManager.grantRuntimePermission with @SuppressLint(\"MissingPermission\").",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/LauncherAppsService.java",
+      "function": "setArchiveCompatibilityOptions",
+      "lineno": 2281,
+      "sink_class": "state_mutation",
+      "sink_type": "appops_set_mode",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "enableIconOverlay",
+        "enableUnarchivalConfirmation"
+      ],
+      "confidence": "high",
+      "reasoning": "setArchiveCompatibilityOptions calls setUidMode directly after capturing callingUid with no permission or identity check gating the state write.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/LauncherAppsService.java",
+      "function": "setArchiveCompatibilityOptions",
+      "lineno": 2285,
+      "sink_class": "state_mutation",
+      "sink_type": "appops_set_mode",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "enableIconOverlay",
+        "enableUnarchivalConfirmation"
+      ],
+      "confidence": "high",
+      "reasoning": "setArchiveCompatibilityOptions calls setUidMode with caller-supplied booleans and callingUid without any permission or identity check.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/PackageInstallerService.java",
+      "function": "installExistingPackage",
+      "lineno": 1679,
+      "sink_class": "state_mutation",
+      "sink_type": "package_state_write",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "packageName",
+        "installFlags",
+        "installReason",
+        "allowListedPermissions",
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "The installExistingPackage method body contains no permission check, UID validation, or any caller-trust gate before invoking the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "setDefaultCrossProfileIntentFilters",
+      "lineno": 6699,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "setDefaultCrossProfileIntentFilters is a private internal method called during user creation; no caller trust check is visible in this method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/UserManagerService.java",
+      "function": "setDefaultCrossProfileIntentFilters",
+      "lineno": 6703,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "profileUserId",
+        "parentUserId"
+      ],
+      "confidence": "high",
+      "reasoning": "setDefaultCrossProfileIntentFilters is a private method with no permission check; it's called internally during user creation, but no caller-trust gate is visible in this body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/permission/PermissionManagerService.java",
+      "function": "setAutoRevokeExemptedInternal",
+      "lineno": 327,
+      "sink_class": "state_mutation",
+      "sink_type": "appops_set_mode",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "setAutoRevokeExempted calls checkAutoRevokeAccess which uses checkCallingOrSelfPermission(WHITELIST_AUTO_REVOKE_PERMISSIONS) or installer-of-record check before reaching the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/permission/PermissionManagerService.java",
+      "function": "updatePermissionFlags",
+      "lineno": 547,
+      "sink_class": "state_mutation",
+      "sink_type": "runtime_perm_write",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "packageName",
+        "permissionName",
+        "flagMask",
+        "flagValues",
+        "checkAdjustPolicyFlagPermission",
+        "persistentDeviceId",
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "The updatePermissionFlags override directly delegates to impl with no permission check visible in this method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/permission/PermissionManagerService.java",
+      "function": "grantRuntimePermission",
+      "lineno": 590,
+      "sink_class": "state_mutation",
+      "sink_type": "runtime_perm_write",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "packageName",
+        "permissionName",
+        "persistentDeviceId",
+        "userId"
+      ],
+      "confidence": "medium",
+      "reasoning": "No permission check visible in grantRuntimePermission body; it directly delegates to impl without any enforceCallingPermission or similar gate.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/pm/permission/PermissionManagerService.java",
+      "function": "revokeRuntimePermission",
+      "lineno": 597,
+      "sink_class": "state_mutation",
+      "sink_type": "runtime_perm_write",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "packageName",
+        "permissionName",
+        "persistentDeviceId",
+        "userId",
+        "reason"
+      ],
+      "confidence": "high",
+      "reasoning": "The revokeRuntimePermission override directly delegates to impl with no permission check visible in this method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/power/PowerManagerService.java",
+      "function": "setDynamicPowerSaveHint",
+      "lineno": 6673,
+      "sink_class": "state_mutation",
+      "sink_type": "settings_put",
+      "trust_check": "other",
+      "untrusted_params": [
+        "powerSaveHint",
+        "disableThreshold"
+      ],
+      "confidence": "high",
+      "reasoning": "enforceCallingOrSelfPermission(POWER_SAVER) is called at line 6668 before the Settings.Global.putInt sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/power/PowerManagerService.java",
+      "function": "setDynamicPowerSaveHint",
+      "lineno": 6678,
+      "sink_class": "state_mutation",
+      "sink_type": "settings_put",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "enforceCallingOrSelfPermission(POWER_SAVER) is called at line 6668 before the Settings.Global.putInt sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/WindowManagerService.java",
+      "function": "disableForceDesktopModeOnExternalDisplays",
+      "lineno": 982,
+      "sink_class": "state_mutation",
+      "sink_type": "settings_put",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "disableForceDesktopModeOnExternalDisplays is an internal method called by the system itself (SettingsObserver); no caller permission check is visible.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/WindowManagerService.java",
+      "function": "handleMessage",
+      "lineno": 6103,
+      "sink_class": "state_mutation",
+      "sink_type": "settings_put",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "This is an internal Handler message (PERSIST_ANIMATION_SCALE) dispatched by the system itself; no caller permission check is visible before the Settings.Global.putFloat write.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/WindowManagerService.java",
+      "function": "handleMessage",
+      "lineno": 6105,
+      "sink_class": "state_mutation",
+      "sink_type": "settings_put",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "This is an internal Handler message (PERSIST_ANIMATION_SCALE) dispatched by system itself; no caller permission check visible before Settings.Global.putFloat.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/WindowManagerService.java",
+      "function": "handleMessage",
+      "lineno": 6107,
+      "sink_class": "state_mutation",
+      "sink_type": "settings_put",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "This is an internal Handler message (PERSIST_ANIMATION_SCALE) dispatched by system itself; no caller trust check exists because there is no external caller.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/core/java/com/android/server/wm/WindowManagerService.java",
+      "function": "apply",
+      "lineno": 10977,
+      "sink_class": "state_mutation",
+      "sink_type": "settings_put",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId"
+      ],
+      "confidence": "medium",
+      "reasoning": "No permission check visible in apply() or FontScaleSettingImpl; trust depends entirely on callers of this internal class.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "clearUserConfiguredVpns",
+      "lineno": 1428,
+      "sink_class": "state_mutation",
+      "sink_type": "appops_set_mode",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "clearUserConfiguredVpns is an internal private method called from a system listener (RestrictionsListener); no caller permission check is present in the method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "uninstallOrDisablePackage",
+      "lineno": 2631,
+      "sink_class": "state_mutation",
+      "sink_type": "package_state_write",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "packageName",
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "uninstallOrDisablePackage is a private internal method called from migration logic; no caller permission or UID check is present in the method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "applyProfileRestrictionsIfDeviceOwnerLocked",
+      "lineno": 2732,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "applyProfileRestrictionsIfDeviceOwnerLocked is a private internal method with no parameters; no caller permission check visible in the body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "applyProfileRestrictionsIfDeviceOwnerLocked",
+      "lineno": 2738,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Private internal method called with no external parameters; no caller permission check visible. State write is driven by internal device owner state only.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "applyProfileRestrictionsIfDeviceOwnerLocked",
+      "lineno": 2745,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Private internal method called only by system internals; no caller permission or UID check visible in the method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "clearOrgOwnedProfileOwnerUserRestrictions",
+      "lineno": 4457,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Private method called only from forceRemoveActiveAdminUnchecked, which is gated by isAdb/MANAGE_PROFILE_AND_DEVICE_OWNERS check in forceRemoveActiveAdmin. No direct caller trust check in this private method itself.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "clearOrgOwnedProfileOwnerUserRestrictions",
+      "lineno": 4460,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Caller enters via forceRemoveActiveAdmin which checks isAdb or hasCallingOrSelfPermission(MANAGE_PROFILE_AND_DEVICE_OWNERS) before invoking the private helper containing the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "clearOrgOwnedProfileOwnerUserRestrictions",
+      "lineno": 4463,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "clearOrgOwnedProfileOwnerUserRestrictions is a private method called only after forceRemoveActiveAdmin checks isAdb or MANAGE_PROFILE_AND_DEVICE_OWNERS permission via Preconditions.checkCallAuthorization.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "clearOrgOwnedProfileOwnerUserRestrictions",
+      "lineno": 4466,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Private method called only from forceRemoveActiveAdminUnchecked, which is gated by isAdb/MANAGE_PROFILE_AND_DEVICE_OWNERS check at forceRemoveActiveAdmin. No external params flow in.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "clearDeviceOwnerUserRestriction",
+      "lineno": 4477,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userHandle"
+      ],
+      "confidence": "high",
+      "reasoning": "clearDeviceOwnerUserRestriction is a private helper; no permission/UID check is visible in its body. Trust relies on callers.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "clearDeviceOwnerUserRestriction",
+      "lineno": 4485,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userHandle"
+      ],
+      "confidence": "high",
+      "reasoning": "clearDeviceOwnerUserRestriction is a private helper; no permission check inside it. Callers may enforce checks, but none visible in this body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "clearDeviceOwnerUserRestriction",
+      "lineno": 4493,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userHandle"
+      ],
+      "confidence": "high",
+      "reasoning": "clearDeviceOwnerUserRestriction is a private helper; no permission/UID check visible in its body. Trust depends entirely on callers.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "clearDeviceOwnerUserRestriction",
+      "lineno": 4502,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userHandle"
+      ],
+      "confidence": "high",
+      "reasoning": "clearDeviceOwnerUserRestriction is a private helper; no permission/UID check is present in its body. Trust is assumed from callers.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "revokeVpnAuthorizationForPackage",
+      "lineno": 7836,
+      "sink_class": "state_mutation",
+      "sink_type": "appops_set_mode",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "revokeVpnAuthorizationForPackage is private, called only after Preconditions.checkCallAuthorization(isDefaultDeviceOwner||isProfileOwner) in setAlwaysOnVpnPackage.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "addCrossProfileIntentFilter",
+      "lineno": 8184,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "filter",
+        "parentUserId",
+        "profileUserId"
+      ],
+      "confidence": "high",
+      "reasoning": "addCrossProfileIntentFilter is a package-private internal helper called from updateTelephonyCrossProfileIntentFilters; no permission or caller-identity check is present in this method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "addCrossProfileIntentFilter",
+      "lineno": 8191,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "filter",
+        "parentUserId",
+        "profileUserId"
+      ],
+      "confidence": "medium",
+      "reasoning": "addCrossProfileIntentFilter is a package-private helper called internally; no permission/UID check visible in this method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "setDeviceOwner",
+      "lineno": 9987,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "other",
+      "untrusted_params": [
+        "admin",
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "enforceCanSetDeviceOwnerLocked(caller, admin, userId, ...) is called before the sink, a custom internal authorization check gating device owner assignment.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "setDeviceOwner",
+      "lineno": 10007,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "enforceCanSetDeviceOwnerLocked(caller, admin, userId, ...) gates the write; sink executes inside binderWithCleanCallingIdentity after that check.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "setDeviceOwner",
+      "lineno": 10014,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "enforceCanSetDeviceOwnerLocked(caller, admin, userId, ...) is called before the sink, acting as a custom authorization gate.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "setDeviceOwner",
+      "lineno": 10019,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "enforceCanSetDeviceOwnerLocked(caller, admin, userId, ...) is called before the sink, acting as a custom authorization gate.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "clearApplicationRestrictions",
+      "lineno": 10537,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "clearApplicationRestrictions is a private internal method called from clearDeviceOwnerLocked; no caller permission check visible in this method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "setProfileOwner",
+      "lineno": 10594,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "other",
+      "untrusted_params": [
+        "who",
+        "userHandle"
+      ],
+      "confidence": "high",
+      "reasoning": "Gate is enforceCanSetProfileOwnerLocked(caller, who, userHandle, ...) \u2014 a custom DPM-specific authorization check before the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "enableIfNecessary",
+      "lineno": 11657,
+      "sink_class": "state_mutation",
+      "sink_type": "package_state_write",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "packageName",
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "enableIfNecessary is a private helper with no caller trust check; it directly calls setApplicationEnabledSetting with caller-supplied packageName and userId.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "setApplicationRestrictionsPreCoexistence",
+      "lineno": 12149,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "other",
+      "untrusted_params": [
+        "packageName",
+        "restrictions"
+      ],
+      "confidence": "high",
+      "reasoning": "Caller verified via checkCanExecuteOrThrowUnsafe and Preconditions.checkCallAuthorization(isProfileOwner/isDefaultDeviceOwner or isRoleHolder/isCallerDelegate) before sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "addCrossProfileIntentFilter",
+      "lineno": 12453,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "other",
+      "untrusted_params": [
+        "filter",
+        "flags"
+      ],
+      "confidence": "high",
+      "reasoning": "Preconditions.checkCallAuthorization(isProfileOwner(caller) || isDefaultDeviceOwner(caller)) gates the sink; non-canonical DPM role check.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "addCrossProfileIntentFilter",
+      "lineno": 12457,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "other",
+      "untrusted_params": [
+        "filter",
+        "flags"
+      ],
+      "confidence": "high",
+      "reasoning": "Caller verified via isProfileOwner/isDefaultDeviceOwner check on CallerIdentity derived from 'who' ComponentName before the sink executes.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "manageUserUnchecked",
+      "lineno": 13142,
+      "sink_class": "state_mutation",
+      "sink_type": "package_state_write",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "admin",
+        "profileOwner",
+        "userId",
+        "adminExtras"
+      ],
+      "confidence": "high",
+      "reasoning": "manageUserUnchecked is a private internal method with no caller trust check; it relies on callers to enforce permissions before invoking it.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "enableSystemApp",
+      "lineno": 14325,
+      "sink_class": "state_mutation",
+      "sink_type": "package_state_write",
+      "trust_check": "other",
+      "untrusted_params": [
+        "packageName"
+      ],
+      "confidence": "high",
+      "reasoning": "Preconditions.checkCallAuthorization verifies caller is profile/device owner or delegate before sink; packageName is constrained to system apps only.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "enableSystemApp",
+      "lineno": 14330,
+      "sink_class": "state_mutation",
+      "sink_type": "package_state_write",
+      "trust_check": "other",
+      "untrusted_params": [
+        "packageName"
+      ],
+      "confidence": "high",
+      "reasoning": "Caller verified via Preconditions.checkCallAuthorization checking isProfileOwner/isDefaultDeviceOwner/isCallerDelegate before sink; packageName flows unverified into setApplicationEnabledSetting.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "enableSystemAppWithIntent",
+      "lineno": 14376,
+      "sink_class": "state_mutation",
+      "sink_type": "package_state_write",
+      "trust_check": "other",
+      "untrusted_params": [
+        "intent"
+      ],
+      "confidence": "high",
+      "reasoning": "Preconditions.checkCallAuthorization verifies caller is profile/device owner or delegate before sink; packageName derived from system query, not caller param.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "installExistingPackage",
+      "lineno": 14436,
+      "sink_class": "state_mutation",
+      "sink_type": "package_state_write",
+      "trust_check": "other",
+      "untrusted_params": [
+        "packageName"
+      ],
+      "confidence": "high",
+      "reasoning": "Preconditions.checkCallAuthorization verifies caller is profile/device owner or delegate before sink; packageName flows unverified into installExistingPackageAsUser.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "setUserRestrictionForUser",
+      "lineno": 16499,
+      "sink_class": "state_mutation",
+      "sink_type": "appops_set_mode",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "systemEntity",
+        "key",
+        "enabled",
+        "targetUser"
+      ],
+      "confidence": "high",
+      "reasoning": "LocalService.setUserRestrictionForUser delegates directly to the outer service method with no permission or UID check visible in the body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "setUserRestrictionForUser",
+      "lineno": 16499,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "systemEntity",
+        "key",
+        "enabled",
+        "targetUser"
+      ],
+      "confidence": "high",
+      "reasoning": "LocalService.setUserRestrictionForUser directly delegates to the outer class method with no permission or UID check visible in the body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "setProfileOwnerOnOrganizationOwnedDeviceUncheckedLocked",
+      "lineno": 18500,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Caller-facing method checks ADB status or hasCallingPermission(MARK_DEVICE_ORGANIZATION_OWNED/MANAGE_PROFILE_AND_DEVICE_OWNERS) before delegating to this private locked helper.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "setProfileOwnerOnOrganizationOwnedDeviceUncheckedLocked",
+      "lineno": 18505,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Caller-side method `setProfileOwnerOnOrganizationOwnedDevice` gates via `isAdb` or `hasCallingPermission(MARK_DEVICE_ORGANIZATION_OWNED/MANAGE_PROFILE_AND_DEVICE_OWNERS)` before invoking this private locked helper.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "setProfileOwnerOnOrganizationOwnedDeviceUncheckedLocked",
+      "lineno": 18509,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Caller gated by `hasCallingPermission(MARK_DEVICE_ORGANIZATION_OWNED)` or `isAdb(caller)` in the public entry point before reaching this private helper.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "setProfileOwnerOnOrganizationOwnedDeviceUncheckedLocked",
+      "lineno": 18515,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Caller checked via `isAdb(caller) || hasCallingPermission(MARK_DEVICE_ORGANIZATION_OWNED) || hasCallingPermission(MANAGE_PROFILE_AND_DEVICE_OWNERS)` before reaching the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "setApplicationExemptions",
+      "lineno": 21129,
+      "sink_class": "state_mutation",
+      "sink_type": "appops_set_mode",
+      "trust_check": "other",
+      "untrusted_params": [
+        "packageName",
+        "exemptions"
+      ],
+      "confidence": "high",
+      "reasoning": "Preconditions.checkCallAuthorization with hasCallingOrSelfPermission(MANAGE_DEVICE_POLICY_APP_EXEMPTIONS) gates the sink before appOpsMgr.setMode is called.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "setBgUsageAppOp",
+      "lineno": 21154,
+      "sink_class": "state_mutation",
+      "sink_type": "appops_set_mode",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Caller of setBgUsageAppOp is setApplicationExemptions, which gates via hasCallingOrSelfPermission(MANAGE_DEVICE_POLICY_APP_EXEMPTIONS) before invoking the sink.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "setBgUsageAppOp",
+      "lineno": 21156,
+      "sink_class": "state_mutation",
+      "sink_type": "appops_set_mode",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "setBgUsageAppOp is a private static helper called only after Preconditions.checkCallAuthorization(hasCallingOrSelfPermission(MANAGE_DEVICE_POLICY_APP_EXEMPTIONS)) in setApplicationExemptions; no untrusted params flow in.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "maybeInstallDevicePolicyManagementRoleHolderInUser",
+      "lineno": 22287,
+      "sink_class": "state_mutation",
+      "sink_type": "package_state_write",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "targetUserId"
+      ],
+      "confidence": "medium",
+      "reasoning": "Private helper method; no permission check visible here. Callers may enforce permissions, but targetUserId flows unverified into installExistingPackageAsUser.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "installExistingAdminPackage",
+      "lineno": 22411,
+      "sink_class": "state_mutation",
+      "sink_type": "package_state_write",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId",
+        "packageName"
+      ],
+      "confidence": "high",
+      "reasoning": "installExistingAdminPackage is a private helper with no permission/UID check visible; trust depends entirely on callers.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "enablePackage",
+      "lineno": 22448,
+      "sink_class": "state_mutation",
+      "sink_type": "package_state_write",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "packageName",
+        "userId"
+      ],
+      "confidence": "high",
+      "reasoning": "enablePackage is a private helper called internally; no permission/UID check visible in this method body before setApplicationEnabledSetting.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "removeNonRequiredAppsForManagedDevice",
+      "lineno": 22852,
+      "sink_class": "state_mutation",
+      "sink_type": "package_state_write",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "userId",
+        "admin"
+      ],
+      "confidence": "medium",
+      "reasoning": "removeNonRequiredAppsForManagedDevice is a private method; no permission/UID check visible in this body; trust depends on callers upstream.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "disallowAddUser",
+      "lineno": 22883,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "disallowAddUser() is a private method with no parameters and no caller permission/UID check visible in its body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "setDpcDownloaded",
+      "lineno": 23393,
+      "sink_class": "state_mutation",
+      "sink_type": "settings_put",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Preconditions.checkCallAuthorization(hasCallingOrSelfPermission(MANAGE_PROFILE_AND_DEVICE_OWNERS)) gates the sink before Settings.Secure.putInt executes.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "installOemDefaultDialerAndSmsApp",
+      "lineno": 24140,
+      "sink_class": "state_mutation",
+      "sink_type": "package_state_write",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Caller verified via isCallerDevicePolicyManagementRoleHolder and isProfileOwnerOfOrganizationOwnedDevice in setManagedSubscriptionsPolicy before installOemDefaultDialerAndSmsApp is called internally.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/devicepolicy/java/com/android/server/devicepolicy/DevicePolicyManagerService.java",
+      "function": "installOemDefaultDialerAndSmsApp",
+      "lineno": 24148,
+      "sink_class": "state_mutation",
+      "sink_type": "package_state_write",
+      "trust_check": "other",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "Caller verified via isCallerDevicePolicyManagementRoleHolder and isProfileOwnerOfOrganizationOwnedDevice (Preconditions.checkCallAuthorization) before sink is reached.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/supervision/java/com/android/server/supervision/SupervisionService.java",
+      "function": "maybeApplyUserRestrictionsFor",
+      "lineno": 577,
+      "sink_class": "state_mutation",
+      "sink_type": "appops_set_mode",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "user"
+      ],
+      "confidence": "high",
+      "reasoning": "maybeApplyUserRestrictionsFor is a private internal method called from maybeApplyUserRestrictions with no caller permission check visible in this method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "frameworks-base/services/supervision/java/com/android/server/supervision/SupervisionService.java",
+      "function": "maybeApplyUserRestrictionsFor",
+      "lineno": 577,
+      "sink_class": "state_mutation",
+      "sink_type": "device_policy_write",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "user"
+      ],
+      "confidence": "high",
+      "reasoning": "maybeApplyUserRestrictionsFor is a private internal method called from maybeApplyUserRestrictions with no caller permission check visible in this method body.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "packages/modules/Permission/service/java/com/android/ecm/EnhancedConfirmationService.java",
+      "function": "setAppEcmState",
+      "lineno": 492,
+      "sink_class": "state_mutation",
+      "sink_type": "appops_set_mode",
+      "trust_check": "none_found",
+      "untrusted_params": [
+        "packageName",
+        "ecmState",
+        "userId"
+      ],
+      "confidence": "medium",
+      "reasoning": "No caller permission/UID check visible in setAppEcmState body; Binder.clearCallingIdentity() is used but no prior trust gate is shown.",
+      "aosp_tag": "android-16.0.0_r4"
+    },
+    {
+      "file": "packages/providers/MediaProvider/src/com/android/providers/media/MediaProvider.java",
+      "function": "setComponentEnabledSetting",
+      "lineno": 1720,
+      "sink_class": "state_mutation",
+      "sink_type": "package_state_write",
+      "trust_check": "none_found",
+      "untrusted_params": [],
+      "confidence": "high",
+      "reasoning": "setComponentEnabledSetting is a private internal method called only from storageNativeBootPropertyChangeListener with hardcoded component names; no caller trust check present.",
+      "aosp_tag": "android-16.0.0_r4"
+    }
+  ]
+}

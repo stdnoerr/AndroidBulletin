@@ -170,27 +170,33 @@ CREATE INDEX IF NOT EXISTS idx_triage_event_model ON triage_event(model);
 
 CREATE TABLE IF NOT EXISTS sink (
   id                INTEGER PRIMARY KEY AUTOINCREMENT,
-  file              TEXT    NOT NULL,                 -- repo-relative path (e.g. services/core/.../PackageInstallerSession.java)
+  file              TEXT    NOT NULL,                 -- repo-relative path
   function          TEXT    NOT NULL,                 -- enclosing-method name only
   lineno            INTEGER NOT NULL,                 -- 1-based line of the sink callsite
-  sink_type         TEXT    NOT NULL,                 -- 'new_File' | 'path_resolve' | 'paths_get' | 'file_input_stream'
-                                                      -- | 'parcel_fd_open' | 'message_digest_update_file'
-                                                      -- | 'content_provider_open_file' | 'binder_stub_reaches_sink'
-  trust_check       TEXT    NOT NULL,                 -- enforceCallingPermission | checkCallingUriPermission
-                                                      -- | clearCallingIdentity_block | assertCallerIsOwnerRootOrVerifier
-                                                      -- | hasSystemUid | none_found | other
+  sink_class        TEXT    NOT NULL DEFAULT 'file_uri',
+                                                      -- bug-class catalog: 'file_uri' | 'state_mutation'
+                                                      -- | 'control_transfer' (PR4.6) | 'info_disclosure' (deferred)
+                                                      -- Added 2026-05-16 per the multi-catalog pivot.
+  sink_type         TEXT    NOT NULL,                 -- class-specific sink kind
+  trust_check       TEXT    NOT NULL,                 -- class-specific trust-check enum
   untrusted_params  TEXT    NOT NULL DEFAULT '[]',    -- JSON array of param names
   confidence        TEXT    NOT NULL,                 -- 'low' | 'medium' | 'high'
   reasoning         TEXT,                             -- one-line LLM rationale (<=30 words)
   aosp_tag          TEXT,                             -- e.g. 'android-16.0.0_r4'; tags the sweep build
-  source_sha256     TEXT,                             -- sha256 of the source file at sweep time (for refresh staleness)
+  source_sha256     TEXT,                             -- sha256 of the source file at sweep time
   last_seen_ts      TEXT    NOT NULL,                 -- ISO-8601 UTC
+  -- Unique by (file, function, lineno, sink_type) — sink_type is already
+  -- class-distinguishing (no overlap between class-specific enums), so
+  -- adding sink_class to the unique key would be redundant.
   UNIQUE(file, function, lineno, sink_type)
 );
 
 CREATE INDEX IF NOT EXISTS idx_sink_file_function ON sink(file, function);
 CREATE INDEX IF NOT EXISTS idx_sink_sink_type ON sink(sink_type);
 CREATE INDEX IF NOT EXISTS idx_sink_trust_check ON sink(trust_check);
+-- idx_sink_sink_class is created by _migrate_v5_sink_class after the
+-- column lands, to avoid CREATE INDEX failing on legacy DBs whose table
+-- predates the column.
 
 -- ---------------------------------------------------------------------------
 -- De-dup view: project (cve_id, file_path, vuln_type, fix_date, severity,

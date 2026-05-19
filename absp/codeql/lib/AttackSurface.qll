@@ -169,7 +169,7 @@ import lib.TrustGates
  *   - "cross_user" — cross-user or package-ownership gate (Q6)
  */
 predicate methodHasGate(Method m, string kind) {
-  (kind = "auth" or kind = "perm_uid" or kind = "cross_user") and
+  (kind = "auth" or kind = "perm_uid" or kind = "cross_user" or kind = "state_perm") and
   (
     exists(MethodCall gate | gate.getEnclosingCallable() = m |
       kind = "auth" and authenticatesCaller(gate)
@@ -178,10 +178,16 @@ predicate methodHasGate(Method m, string kind) {
       or
       kind = "cross_user" and
       (enforcesCrossUser(gate) or verifiesPackageOwnership(gate))
+      or
+      // PR4.5: state-mutation gate set — wider than perm_uid, includes
+      // provider 3-arg, Context.checkPermission(3-arg), @EnforcePermission
+      // helpers, checkGrantUriPermission, enforceCallingPackage, isolated-
+      // caller exclusions.
+      kind = "state_perm" and isStateMutationGate(gate)
     )
     or
     // UID-comparison expressions live as Expr, not MethodCall.
-    (kind = "auth" or kind = "perm_uid") and
+    (kind = "auth" or kind = "perm_uid" or kind = "state_perm") and
     exists(Expr e | e.getEnclosingCallable() = m and isUidGateExpr(e))
   )
 }
@@ -208,7 +214,7 @@ private predicate directCallEdge(Method caller, Method callee) {
  * take it. Hence "exists ungated path".
  */
 predicate reachableUngatedByKind(Method caller, Method sink, string kind) {
-  (kind = "auth" or kind = "perm_uid" or kind = "cross_user") and
+  (kind = "auth" or kind = "perm_uid" or kind = "cross_user" or kind = "state_perm") and
   (
     caller = sink and not methodHasGate(caller, kind)
     or
@@ -231,6 +237,18 @@ predicate sinkReachableFromStubUngated(Method sinkMethod, string kind) {
     isMethodOnExposedClass(stubMethod) and
     extendsAidlStub(stubMethod.getDeclaringType()) and
     reachableUngatedByKind(stubMethod, sinkMethod, kind)
+  )
+}
+
+/**
+ * PR4.5 variant: Stub-OR-ContentProvider entry point. SM1 needs CP
+ * subclasses too (CVE-2024-43089's MediaProvider rename fix lives on
+ * a `ContentProvider` subclass that's not an AIDL Stub).
+ */
+predicate sinkReachableFromExposedUngated(Method sinkMethod, string kind) {
+  exists(Method entry |
+    isMethodOnExposedClass(entry) and
+    reachableUngatedByKind(entry, sinkMethod, kind)
   )
 }
 

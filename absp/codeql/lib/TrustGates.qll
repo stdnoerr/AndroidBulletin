@@ -198,3 +198,129 @@ predicate methodContainsGate(Method m) {
      isPackageOwnershipCheckCall(e))
   )
 }
+
+// ---------------------------------------------------------------------------
+// StateMutationGates — PR4.5 gate idioms transcribed from the 5 verified
+// calibration patches. SM1 uses these to recognize an authority gate
+// anywhere on the call-graph path from a Stub/CP method to the state-
+// mutation sink.
+//
+// The set is wider than file_uri's TrustGates because state-mutation
+// fixes vary more: standard perm-check, provider 3-arg form,
+// Context.checkPermission(p, pid, uid) ==/!= PERMISSION_GRANTED comparison,
+// @EnforcePermission-emitted helpers, named caller-package verifier,
+// UriGrantsManager URI-perm check, isolated/sandbox process rejection.
+// ---------------------------------------------------------------------------
+
+/**
+ * Provider 3-arg form: `enforceCallingPermission(Uri uri, Bundle extras,
+ * boolean readOnly)`. CVE-2024-43089's MediaProvider fix idiom.
+ */
+predicate isProviderEnforceCallingPermission3Arg(MethodCall mc) {
+  mc.getMethod().hasName("enforceCallingPermission") and
+  mc.getNumArgument() = 3 and
+  exists(Parameter p0 | p0 = mc.getMethod().getParameter(0) |
+    p0.getType().(RefType).hasName("Uri")
+  )
+}
+
+/**
+ * Context.checkPermission(perm, pid, uid) compared against
+ * PackageManager.PERMISSION_GRANTED. CVE-2024-34738's fix uses this
+ * pattern in AppOpsService. We accept the bare call as a gate; the
+ * == comparison happens downstream and we don't try to verify it.
+ */
+predicate isContextCheckPermission3Arg(MethodCall mc) {
+  mc.getMethod().hasName("checkPermission") and
+  mc.getMethod().getNumberOfParameters() = 3 and
+  (
+    mc.getMethod().getDeclaringType().hasName("Context") or
+    mc.getMethod().getDeclaringType().getASupertype*().hasName("Context")
+  )
+}
+
+/**
+ * `@EnforcePermission` annotation expands to a `super.X_enforcePermission()`
+ * call in the AIDL-emitted Stub dispatch.
+ */
+predicate isEnforcePermissionAnnotationHelper(MethodCall mc) {
+  mc.getMethod().getName().matches("%_enforcePermission")
+  or
+  mc.getMethod().hasName("enforcePermission") and
+  mc.getMethod().getDeclaringType().getName() = "PermissionEnforcer"
+}
+
+/**
+ * UriGrantsManagerInternal.checkGrantUriPermission and look-alike
+ * wrappers. CVE-2024-31319's fix wraps it in
+ * `verifyPrivilegedListenerUriPermission` — we match on the
+ * underlying call rather than the wrapper name.
+ */
+predicate isCheckGrantUriPermission(MethodCall mc) {
+  mc.getMethod().hasName("checkGrantUriPermission") and
+  mc.getMethod().getDeclaringType().getName().matches("%UriGrantsManager%")
+}
+
+/**
+ * Named caller-package verification helper. CVE-2023-40105's
+ * `enforceCallingPackage(packageName, callingUid)` is the canonical
+ * shape; the body compares getPackageUid against callingUid.
+ */
+predicate isEnforceCallingPackageHelper(MethodCall mc) {
+  mc.getMethod().hasName("enforceCallingPackage") and
+  mc.getMethod().getNumberOfParameters() = 2
+}
+
+/**
+ * Isolated/sandbox process exclusions. CVE-2023-21117's fix calls
+ * `enforceNotIsolatedCaller` and `Process.isSdkSandboxUid` (the
+ * latter as a guard: throws if true).
+ */
+predicate isIsolatedCallerGate(MethodCall mc) {
+  mc.getMethod().hasName("enforceNotIsolatedCaller")
+  or
+  mc.getMethod().hasName("isSdkSandboxUid") and
+  mc.getMethod().getDeclaringType().getName() = "Process"
+  or
+  mc.getMethod().hasName("isIsolatedUid") and
+  mc.getMethod().getDeclaringType().getName() = "UserHandle"
+}
+
+/**
+ * The state_mutation gate union — SM1's "any gate on the path"
+ * disjunction. Includes file_uri's Permission/UID/EnforcePermission
+ * gates plus the state-mutation-specific idioms above.
+ *
+ * Module name doesn't exist in QL semantically; everything lives in
+ * the top-level lib.TrustGates namespace. The file_uri queries don't
+ * import this predicate so no cross-pollination.
+ */
+predicate isStateMutationGate(Expr e) {
+  e instanceof MethodCall and
+  (
+    isProviderEnforceCallingPermission3Arg(e) or
+    isContextCheckPermission3Arg(e) or
+    isEnforcePermissionAnnotationHelper(e) or
+    isCheckGrantUriPermission(e) or
+    isEnforceCallingPackageHelper(e) or
+    isIsolatedCallerGate(e) or
+    isPermissionCheckCall(e)            // 1-arg perm checks
+  )
+  or
+  // UID equality (Binder.getCallingUid() == Process.SYSTEM_UID etc.)
+  isUidGateExpr(e)
+  or
+  // @EnforcePermission via instance helper
+  e instanceof MethodCall and
+  isEnforcePermissionAnnotationCall(e)
+}
+
+/**
+ * Holds if `m` has at least one state-mutation gate call in its body.
+ * Used by SM1 to gate call-graph reachability.
+ */
+predicate methodContainsStateMutationGate(Method m) {
+  exists(Expr e |
+    e.getEnclosingCallable() = m and isStateMutationGate(e)
+  )
+}

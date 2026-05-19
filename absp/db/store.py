@@ -32,6 +32,7 @@ def init_schema(conn: sqlite3.Connection) -> None:
     _migrate_v2_hunt_state_taxonomy(conn)
     _migrate_v3_candidate_evidence_json(conn)
     _migrate_v4_sink_source_sha256(conn)
+    _migrate_v5_sink_class(conn)
 
 
 def _migrate_v1_url_status(conn: sqlite3.Connection) -> None:
@@ -56,6 +57,21 @@ def _migrate_v4_sink_source_sha256(conn: sqlite3.Connection) -> None:
     cols = {row[1] for row in conn.execute("PRAGMA table_info(sink)").fetchall()}
     if cols and "source_sha256" not in cols:
         conn.execute("ALTER TABLE sink ADD COLUMN source_sha256 TEXT")
+
+
+def _migrate_v5_sink_class(conn: sqlite3.Connection) -> None:
+    """Add `sink_class` column for the PR4.5 multi-catalog pivot.
+
+    Existing rows backfill to 'file_uri' via the column DEFAULT. New
+    catalogs (state_mutation in PR4.5, control_transfer in PR4.6) write
+    rows with their class explicitly set.
+    """
+    cols = {row[1] for row in conn.execute("PRAGMA table_info(sink)").fetchall()}
+    if cols and "sink_class" not in cols:
+        conn.execute(
+            "ALTER TABLE sink ADD COLUMN sink_class TEXT NOT NULL DEFAULT 'file_uri'"
+        )
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_sink_sink_class ON sink(sink_class)")
 
 
 def _migrate_v2_hunt_state_taxonomy(conn: sqlite3.Connection) -> None:
@@ -497,7 +513,17 @@ def upsert_device_patch_level(
 # sink — static-analysis sink catalog (PR3)
 # ---------------------------------------------------------------------------
 
+SINK_CLASSES = (
+    "file_uri",        # PR3 — path/URI injection (Q1)
+    "state_mutation",  # PR4.5 — privileged state writes (SM1/SM2/SM3)
+    "control_transfer",  # PR4.6 (planned)
+    "info_disclosure",   # deferred
+)
+
+# Sink types per class. Maintained as a union for validation; the
+# class-specific subset is enforced at sweep emit-time, not at upsert.
 SINK_TYPES = (
+    # file_uri (PR3)
     "new_File",
     "path_resolve",
     "paths_get",
@@ -505,14 +531,35 @@ SINK_TYPES = (
     "parcel_fd_open",
     "content_provider_open_file",
     "binder_stub_reaches_sink",
+    # state_mutation (PR4.5)
+    "appops_set_mode",
+    "settings_put",
+    "package_state_write",
+    "notification_policy_write",
+    "device_policy_write",
+    "runtime_perm_write",
 )
 
+# Trust-check enums per class. Union for the same validation reasons.
 TRUST_CHECKS = (
+    # file_uri (PR3)
     "enforceCallingPermission",
     "checkCallingUriPermission",
     "clearCallingIdentity_block",
     "assertCallerIsOwnerRootOrVerifier",
     "hasSystemUid",
+    # state_mutation (PR4.5) — gate idioms transcribed from the 5
+    # verified calibration patches.
+    "enforceCallingPermission_provider_3arg",  # CVE-2024-43089
+    "enforceCallingOrSelfPermission",
+    "checkCallingPermission",
+    "checkPermission_3arg",                    # CVE-2024-34738
+    "enforce_permission_annotation",
+    "checkGrantUriPermission",                 # CVE-2024-31319
+    "enforceCallingPackage",                   # CVE-2023-40105
+    "enforceShellOrRootPermission",
+    "enforceNotIsolatedCaller",                # CVE-2023-21117
+    # universal
     "none_found",
     "other",
 )
@@ -531,14 +578,22 @@ def upsert_sink(
     reasoning: str | None,
     aosp_tag: str | None,
     source_sha256: str | None,
+    sink_class: str = "file_uri",
 ) -> int:
-    """Insert-or-update on (file, function, lineno, sink_type). Returns row id."""
+    """Insert-or-update on (file, function, lineno, sink_type). Returns row id.
+
+    sink_class defaults to 'file_uri' for backward compatibility — callers
+    that don't pass it land in the original PR3 catalog. PR4.5+ callers
+    pass it explicitly.
+    """
     if sink_type not in SINK_TYPES:
         raise ValueError(f"unknown sink_type {sink_type!r}")
     if trust_check not in TRUST_CHECKS:
         raise ValueError(f"unknown trust_check {trust_check!r}")
     if confidence not in ("low", "medium", "high"):
         raise ValueError(f"unknown confidence {confidence!r}")
+    if sink_class not in SINK_CLASSES:
+        raise ValueError(f"unknown sink_class {sink_class!r}")
     now = _utcnow()
     params_json = json.dumps(untrusted_params or [])
     existing = conn.execute(
@@ -549,6 +604,7 @@ def upsert_sink(
     if existing is not None:
         conn.execute(
             """UPDATE sink SET
+                 sink_class       = ?,
                  trust_check      = ?,
                  untrusted_params = ?,
                  confidence       = ?,
@@ -557,19 +613,29 @@ def upsert_sink(
                  source_sha256    = ?,
                  last_seen_ts     = ?
                WHERE id = ?""",
-            (trust_check, params_json, confidence, reasoning,
+            (sink_class, trust_check, params_json, confidence, reasoning,
              aosp_tag, source_sha256, now, existing["id"]),
         )
         return int(existing["id"])
     cur = conn.execute(
         """INSERT INTO sink
-             (file, function, lineno, sink_type, trust_check, untrusted_params,
-              confidence, reasoning, aosp_tag, source_sha256, last_seen_ts)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-        (file, function, lineno, sink_type, trust_check, params_json,
-         confidence, reasoning, aosp_tag, source_sha256, now),
+             (file, function, lineno, sink_class, sink_type, trust_check,
+              untrusted_params, confidence, reasoning, aosp_tag,
+              source_sha256, last_seen_ts)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        (file, function, lineno, sink_class, sink_type, trust_check,
+         params_json, confidence, reasoning, aosp_tag, source_sha256, now),
     )
     return int(cur.lastrowid)
+
+
+def iter_sinks_by_class(conn: sqlite3.Connection,
+                        sink_class: str) -> list[sqlite3.Row]:
+    """Return every sink row of a given class, ordered for stable JSON."""
+    return conn.execute(
+        "SELECT * FROM sink WHERE sink_class = ? ORDER BY file, lineno, sink_type",
+        (sink_class,),
+    ).fetchall()
 
 
 def iter_sinks(conn: sqlite3.Connection) -> list[sqlite3.Row]:

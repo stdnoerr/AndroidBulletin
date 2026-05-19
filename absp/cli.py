@@ -1101,25 +1101,41 @@ def cost(ctx: click.Context, since: str, group_by: str, limit: int) -> None:
         click.echo(f"  {k:<45s}  {r['n']:>7d}  ${r['c']:>9.4f}  {r['ti']:>10,}  {r['to_']:>10,}")
 
 
+# Shared module-level helpers for codeql + sinks groups. PR4.5 introduced
+# the multi-catalog pivot — both groups need to talk about sink_class.
+_SINK_CLASS_CHOICES = ["file_uri", "state_mutation"]
+
+
+def _default_sinks_json(sink_class: str) -> Path:
+    if sink_class == "file_uri":
+        return Path("data") / "sinks.json"
+    return Path("data") / f"sinks-{sink_class.replace('_', '-')}.json"
+
+
 # ---------------------------------------------------------------------------
-# codeql — PR4 sink-scoped query bank (Q1..Q6)
+# codeql — PR4 sink-scoped query bank (Q1..Q6) + PR4.5 SM1
 # ---------------------------------------------------------------------------
 
 @cli.group()
 def codeql() -> None:
-    """Build, sync, run, and validate the PR4 sink-scoped CodeQL queries."""
+    """Build, sync, run, and validate the sink-scoped CodeQL queries."""
 
 
 @codeql.command(name="sync")
+@click.option("--sink-class", "sink_class",
+              type=click.Choice(_SINK_CLASS_CHOICES),
+              default="file_uri", show_default=True)
 @click.option("--sinks-json", "sinks_json",
-              type=click.Path(path_type=Path),
-              default=Path("data") / "sinks.json",
-              show_default=True)
-def codeql_sync(sinks_json: Path) -> None:
-    """Regenerate extensions/sinks.model.yml from data/sinks.json."""
+              type=click.Path(path_type=Path), default=None,
+              help="Defaults to data/sinks.json for file_uri, "
+                   "data/sinks-state-mutation.json for state_mutation.")
+def codeql_sync(sink_class: str, sinks_json: Path | None) -> None:
+    """Regenerate the sink-class data extension YAML from its JSON mirror."""
     from absp.codeql import sync as cq_sync
-    n = cq_sync.write_sinks_model_yml(sinks_json)
-    click.echo(f"codeql: wrote {n} sink tuples")
+    if sinks_json is None:
+        sinks_json = _default_sinks_json(sink_class)
+    n = cq_sync.write_sinks_model_yml(sinks_json, sink_class=sink_class)
+    click.echo(f"codeql sync [{sink_class}]: wrote {n} sink tuples")
 
 
 @codeql.command(name="build")
@@ -1144,7 +1160,7 @@ def codeql_build(ctx: click.Context, aosp_path: Path, aosp_tag: str) -> None:
 
 @codeql.command(name="run")
 @click.option("--query", "query_id", default="all",
-              help="Q1|Q2|Q3|Q4|Q5|Q6|all")
+              help="Q1|Q4|Q5|Q6|SM1|file_uri_all|state_mutation_all|all")
 @click.option("--aosp-tag", "aosp_tag", default="android-16.0.0_r4",
               show_default=True)
 @click.option("--sarif-dir", "sarif_dir",
@@ -1153,7 +1169,7 @@ def codeql_build(ctx: click.Context, aosp_path: Path, aosp_tag: str) -> None:
 @click.pass_context
 def codeql_run(ctx: click.Context, query_id: str, aosp_tag: str,
                sarif_dir: Path) -> None:
-    """Run Q1..Q6 against the built DB and upsert candidates."""
+    """Run the selected queries against the built DB and upsert candidates."""
     from absp.codeql import DB_ROOT, QUERY_IDS
     from absp.codeql import run as cq_run
     db_path = DB_ROOT / aosp_tag
@@ -1161,7 +1177,16 @@ def codeql_run(ctx: click.Context, query_id: str, aosp_tag: str,
         raise click.ClickException(
             f"CodeQL DB not found at {db_path}. Run `absp codeql build` first."
         )
-    queries = list(QUERY_IDS) if query_id == "all" else [query_id]
+    # Aggregate suite shortcuts: file_uri_all -> Q1..Q6,
+    # state_mutation_all -> SM*. The default `all` runs everything.
+    if query_id == "all":
+        queries = list(QUERY_IDS)
+    elif query_id == "file_uri_all":
+        queries = [q for q in QUERY_IDS if not q.startswith("SM")]
+    elif query_id == "state_mutation_all":
+        queries = [q for q in QUERY_IDS if q.startswith("SM")]
+    else:
+        queries = [query_id]
     bad = [q for q in queries if q not in QUERY_IDS]
     if bad:
         raise click.BadParameter(f"unknown query id(s): {bad}")
@@ -1185,16 +1210,34 @@ def codeql_run(ctx: click.Context, query_id: str, aosp_tag: str,
               type=click.Choice(["calibration", "heldout", "all"]),
               show_default=True,
               help="Which slice of the manifest to validate against.")
+@click.option("--sink-class", "sink_class",
+              type=click.Choice(_SINK_CLASS_CHOICES + ["all"]),
+              default="all", show_default=True,
+              help="Restrict to one catalog (file_uri / state_mutation).")
 @click.option("--query", "query_id", default="all",
-              help="Q1|Q4|Q5|Q6|all (Q2/Q3 reserved-unused).")
-def codeql_validate(manifest_path: Path, corpus: str, query_id: str) -> None:
+              help="Q1|Q4|Q5|Q6|SM1|file_uri_all|state_mutation_all|all")
+def codeql_validate(manifest_path: Path, corpus: str,
+                    sink_class: str, query_id: str) -> None:
     """Run the validate cycle. Builds pre+post-fix DBs per CVE — heavy."""
     from absp.codeql import QUERY_IDS
     from absp.codeql import validate as cq_val
-    queries = list(QUERY_IDS) if query_id == "all" else [query_id]
+    # Query selection
+    if query_id == "all":
+        queries = list(QUERY_IDS)
+    elif query_id == "file_uri_all":
+        queries = [q for q in QUERY_IDS if not q.startswith("SM")]
+    elif query_id == "state_mutation_all":
+        queries = [q for q in QUERY_IDS if q.startswith("SM")]
+    else:
+        queries = [query_id]
     bad = [q for q in queries if q not in QUERY_IDS]
     if bad:
         raise click.BadParameter(f"unknown / reserved query id(s): {bad}")
+    # Sink-class filter narrows queries further if requested.
+    if sink_class == "file_uri":
+        queries = [q for q in queries if not q.startswith("SM")]
+    elif sink_class == "state_mutation":
+        queries = [q for q in queries if q.startswith("SM")]
     out = cq_val.validate_all(manifest_path, corpus=corpus, queries=queries)
     click.echo(f"validation report -> {out}")
 
@@ -1218,21 +1261,28 @@ def sinks() -> None:
               help="AOSP tag for provenance (e.g. android-16.0.0_r4).")
 @click.option("--dry-run", is_flag=True,
               help="Run Stage A only; print first 20 hits without classifying.")
+@click.option("--sink-class", "sink_class",
+              type=click.Choice(_SINK_CLASS_CHOICES),
+              default="file_uri", show_default=True,
+              help="Which catalog to populate.")
 @click.option("--sinks-json", "sinks_json",
-              type=click.Path(path_type=Path),
-              default=Path("data") / "sinks.json",
-              help="Path to mirror the sink table to.")
+              type=click.Path(path_type=Path), default=None,
+              help="Mirror path (defaults to data/sinks.json or data/sinks-<class>.json).")
 @click.pass_context
 def sinks_build(ctx: click.Context, aosp_path: Path, aosp_tag: str | None,
-                dry_run: bool, sinks_json: Path) -> None:
+                dry_run: bool, sink_class: str, sinks_json: Path | None) -> None:
     """Full sweep — semgrep across the AOSP corpus + LLM trust-context classify."""
     import absp.sinks.sweep as sinks_sweep
     conn = store.connect(ctx.obj["db"])
-    written = sinks_sweep.sweep(aosp_path, aosp_tag, conn, dry_run=dry_run)
-    click.echo(f"sinks: wrote {written} rows" + (" (dry-run)" if dry_run else ""))
+    if sinks_json is None:
+        sinks_json = _default_sinks_json(sink_class)
+    written = sinks_sweep.sweep(aosp_path, aosp_tag, conn,
+                                 sink_class=sink_class, dry_run=dry_run)
+    click.echo(f"sinks[{sink_class}]: wrote {written} rows"
+               + (" (dry-run)" if dry_run else ""))
     if not dry_run:
-        sinks_sweep.write_sinks_json(conn, sinks_json)
-        click.echo(f"sinks: mirrored -> {sinks_json}")
+        sinks_sweep.write_sinks_json(conn, sinks_json, sink_class=sink_class)
+        click.echo(f"sinks[{sink_class}]: mirrored -> {sinks_json}")
 
 
 @sinks.command(name="refresh")
@@ -1241,19 +1291,24 @@ def sinks_build(ctx: click.Context, aosp_path: Path, aosp_tag: str | None,
               envvar="ABSP_AOSP_ROOT",
               required=True)
 @click.option("--aosp-tag", "aosp_tag", default=None)
+@click.option("--sink-class", "sink_class",
+              type=click.Choice(_SINK_CLASS_CHOICES),
+              default="file_uri", show_default=True)
 @click.option("--sinks-json", "sinks_json",
-              type=click.Path(path_type=Path),
-              default=Path("data") / "sinks.json")
+              type=click.Path(path_type=Path), default=None)
 @click.pass_context
 def sinks_refresh(ctx: click.Context, aosp_path: Path,
-                  aosp_tag: str | None, sinks_json: Path) -> None:
+                  aosp_tag: str | None, sink_class: str,
+                  sinks_json: Path | None) -> None:
     """Re-classify sinks whose source file sha256 changed since the last build."""
     import absp.sinks.sweep as sinks_sweep
     conn = store.connect(ctx.obj["db"])
-    written = sinks_sweep.refresh(aosp_path, aosp_tag, conn)
-    click.echo(f"sinks: refreshed {written} rows")
-    sinks_sweep.write_sinks_json(conn, sinks_json)
-    click.echo(f"sinks: mirrored -> {sinks_json}")
+    if sinks_json is None:
+        sinks_json = _default_sinks_json(sink_class)
+    written = sinks_sweep.refresh(aosp_path, aosp_tag, conn, sink_class=sink_class)
+    click.echo(f"sinks[{sink_class}]: refreshed {written} rows")
+    sinks_sweep.write_sinks_json(conn, sinks_json, sink_class=sink_class)
+    click.echo(f"sinks[{sink_class}]: mirrored -> {sinks_json}")
 
 
 @sinks.command(name="show")

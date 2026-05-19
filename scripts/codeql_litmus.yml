@@ -207,3 +207,46 @@ queries:
       sink_line: 0
       gate_added: uid-call (kill caller's own only)
       held_out: true
+
+  # ---------------------------------------------------------------------------
+  # PR4.5 state_mutation calibration. Single query SM1 (SM2/SM3 folded back —
+  # see 2026-05-16-pr4.5-state-mutation.md revision). Maintainer hand-verified
+  # each fix against the gate-set claim. Calibration acceptance is file-level
+  # per the PR4 acceptance learned post-Q1: pre-fix has ≥1 SM1 hit in a
+  # fix-touched file; that (file, function) absent in post-fix.
+  # ---------------------------------------------------------------------------
+
+  SM1:
+    # CVE-2024-43089 dropped 2026-05-19: file_uri-class fix (rename gate), not
+    # state_mutation. Belongs to a future write-action variant of file_uri.
+    # CVE-2024-31319 dropped 2026-05-19: NMS zen-access fix; sink lives in
+    # notification_policy_write rule family which currently has 0 catalog rows
+    # (consumer-side NM.* patterns don't match service-side mZenModeHelper.X /
+    # mRankingHelper.X). Tracked in FOLLOWUP.md until that rule is rewritten.
+    - cve: CVE-2023-40105
+      project: platform/frameworks/base
+      fix_sha: 935eb5ed6be35860a99ea242fb753f687d54a308
+      parent_sha: 08f9c38373848953f04f73f77d4e7aaa441e3421
+      sink_file: services/core/java/com/android/server/am/ActivityManagerService.java
+      sink_line: 0
+      gate_added: named helper enforceCallingPackage(packageName, callingUid)
+      held_out: false
+
+    - cve: CVE-2024-34738
+      project: platform/frameworks/base
+      fix_sha: 21d764807b3dcd402d63e2b4c9fbae1c9965400a
+      parent_sha: 688e5c3012eb0a4ea88361588cf5026c10e4a42c
+      sink_file: services/core/java/com/android/server/appop/AppOpsService.java
+      sink_line: 0
+      gate_added: Context.checkPermission(perm, pid, uid) == PERMISSION_GRANTED
+      held_out: false
+
+    # Held-out — over-fit detector. Maintainer picks which CVE during sign-off.
+    - cve: CVE-2023-21117
+      project: platform/frameworks/base
+      fix_sha: 8542596db53b1acfb0bf461c93900ff78b34edad
+      parent_sha: d697852919eeb26e161c9a426f89668bd3abb92d
+      sink_file: services/core/java/com/android/server/am/ActivityManagerService.java
+      sink_line: 0
+      gate_added: enforceNotIsolatedCaller + isSdkSandboxUid rejection
+      held_out: true

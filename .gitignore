@@ -31,3 +31,7 @@ absp/poc/templates/*/.gradle/
 absp/poc/templates/*/local.properties
 absp/poc/templates/*/app/build/
 absp/poc/templates/*/build/
+
+# Inter-agent briefs — local plan files handed off to the implementing agent
+absp/sinks/.briefs/
+absp/codeql/.briefs/

@@ -38,6 +38,8 @@ from absp.poc.schema import (
 IN_MODEL_PIDS: frozenset[str] = frozenset({
     "P1", "P2", "P3", "P4", "P5", "P6", "E3",
     "Q1", "Q4", "Q5", "Q6",
+    # PR4.5 state_mutation
+    "SM1",
 })
 
 
@@ -61,6 +63,11 @@ _SLUG_TO_PID = {
     "clear-identity-no-auth":         "Q4",
     "stub-no-perm-check":             "Q5",
     "cross-user-id-to-path":          "Q6",
+    # PR4.5 state_mutation
+    "state-write-no-gate":            "SM1",
+    "state-write-no-perm":            "SM1",   # legacy slug pre-collapse
+    "state-write-pkg-unverified":     "SM1",   # legacy SM2 slug
+    "clear-before-state-write":       "SM1",   # legacy SM3 slug
 }
 
 
@@ -77,10 +84,9 @@ def normalize_query_id(query_id: str) -> str | None:
     if not query_id:
         return None
     qid = query_id.strip()
-    # Direct PID/QID form: P1..P12, E1..E6 (PoC corpus), Q1/Q4/Q5/Q6 (PR4).
-    # Q2/Q3 are reserved-unused but normalize_query_id still recognizes them
-    # so future bug classes that claim those IDs round-trip cleanly.
-    if re.fullmatch(r"[PEQ]\d{1,2}", qid):
+    # Direct PID/QID/SMn form: P1..P12, E1..E6 (PoC corpus),
+    # Q1/Q4/Q5/Q6 (PR4), SM1.. (PR4.5+).
+    if re.fullmatch(r"[PEQ]\d{1,2}", qid) or re.fullmatch(r"SM\d{1,2}", qid):
         return qid
     # Lowercase slug form
     if qid.lower() in _SLUG_TO_PID:

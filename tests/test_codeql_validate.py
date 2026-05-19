@@ -103,7 +103,7 @@ def test_validate_one_with_mocked_internals(tmp_path):
 
     with patch("absp.codeql.validate._checkout_into", return_value=True), \
          patch("absp.codeql.validate._build_db", return_value=True), \
-         patch("absp.codeql.validate._run_query_on_db", return_value=1), \
+         patch("absp.codeql.validate._run_query_on_db", return_value=(1, [tmp_path / "sarif.sarif"])), \
          patch("absp.codeql.validate.parse_sarif") as ps:
         from absp.codeql.run import SarifFinding
         # First parse_sarif call (pre-fix hit-at-sink check) -> hit at sink.
@@ -137,7 +137,7 @@ def test_validate_one_q1b_delegation_case(tmp_path):
     workspace = tmp_path / "ws"
     with patch("absp.codeql.validate._checkout_into", return_value=True), \
          patch("absp.codeql.validate._build_db", return_value=True), \
-         patch("absp.codeql.validate._run_query_on_db", return_value=1), \
+         patch("absp.codeql.validate._run_query_on_db", return_value=(1, [tmp_path / "sarif.sarif"])), \
          patch("absp.codeql.validate.parse_sarif") as ps:
         from absp.codeql.run import SarifFinding
         ps.side_effect = [
@@ -157,7 +157,7 @@ def test_validate_one_held_out_propagates(tmp_path):
     )
     with patch("absp.codeql.validate._checkout_into", return_value=True), \
          patch("absp.codeql.validate._build_db", return_value=True), \
-         patch("absp.codeql.validate._run_query_on_db", return_value=0), \
+         patch("absp.codeql.validate._run_query_on_db", return_value=(0, [tmp_path / "sarif.sarif"])), \
          patch("absp.codeql.validate.parse_sarif", return_value=[]):
         res = validate_one(cve, "Q1", workspace=tmp_path)
         assert res.held_out is True

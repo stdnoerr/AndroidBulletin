@@ -42,6 +42,8 @@ _QUERY_FILES: dict[str, list[Path]] = {
         QUERIES_DIR / "Q6a_string_package_to_path.ql",
         QUERIES_DIR / "Q6b_int_user_to_path.ql",
     ],
+    # PR4.5 state_mutation catalog
+    "SM1": [QUERIES_DIR / "state_mutation" / "SM1_state_write_no_gate.ql"],
 }
 
 

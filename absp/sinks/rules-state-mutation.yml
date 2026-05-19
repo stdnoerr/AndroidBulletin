@@ -1,0 +1,121 @@
+# Semgrep ruleset for the state_mutation sink catalog (PR4.5).
+#
+# Each rule's metadata.sink_class is 'state_mutation'; metadata.sink_type
+# maps onto absp.db.store.SINK_TYPES (state_mutation subset). The Python
+# driver reads sink_class to route the result into the right catalog and
+# sink_type to record on the row.
+#
+# Patterns are permissive at Stage A; Stage B's classifier filters
+# obvious non-sinks. False negatives leave gaps in the catalog that
+# SM1/SM2/SM3 inherit, so err toward inclusion.
+
+rules:
+  # 1. AppOps mutation (CVE-2024-34738 family). setMode and friends —
+  #    the canonical "I am the system, I want to change someone's
+  #    operational mode" call. Hot calibration target.
+  - id: sink-appops-setmode
+    languages: [java]
+    severity: INFO
+    message: "AppOps state mutation — caller authority required"
+    metadata:
+      sink_class: state_mutation
+      sink_type: appops_set_mode
+    pattern-either:
+      - pattern: $X.setMode($OP, $UID, $PKG, $MODE)
+      - pattern: $X.setUidMode($OP, $UID, $MODE)
+      - pattern: $X.setPackageMode($OP, $PKG, $MODE, $USER)
+      - pattern: $X.setSystemAppOpMode(...)
+      - pattern: $X.setUserRestrictionForUser(...)
+
+  # 2. Settings.{Global,Secure,System} writes. Namespace-gated by perm.
+  - id: sink-settings-put
+    languages: [java]
+    severity: INFO
+    message: "Settings provider state mutation — namespace-gated"
+    metadata:
+      sink_class: state_mutation
+      sink_type: settings_put
+    pattern-either:
+      - pattern: Settings.Global.putString(...)
+      - pattern: Settings.Global.putInt(...)
+      - pattern: Settings.Global.putLong(...)
+      - pattern: Settings.Global.putFloat(...)
+      - pattern: Settings.Secure.putString(...)
+      - pattern: Settings.Secure.putInt(...)
+      - pattern: Settings.Secure.putLong(...)
+      - pattern: Settings.Secure.putFloat(...)
+      - pattern: Settings.System.putString(...)
+      - pattern: Settings.System.putInt(...)
+      - pattern: Settings.System.putLong(...)
+      - pattern: Settings.System.putFloat(...)
+
+  # 3. Package install/enable state. CVE-2023-21117 family lives here
+  #    along with the broader "isolated process registers BR" pattern.
+  - id: sink-package-state-write
+    languages: [java]
+    severity: INFO
+    message: "Package state mutation — install/enable gate"
+    metadata:
+      sink_class: state_mutation
+      sink_type: package_state_write
+    pattern-either:
+      - pattern: $X.setApplicationEnabledSetting(...)
+      - pattern: $X.setComponentEnabledSetting(...)
+      - pattern: $X.setApplicationHiddenSettingAsUser(...)
+      - pattern: $X.installExistingPackageAsUser(...)
+      - pattern: $X.deletePackage(...)
+      - pattern: $X.deletePackageAsUser(...)
+
+  # 4. NotificationManager policy mutation. CVE-2024-31319 / CVE-2022-20455.
+  - id: sink-notification-policy
+    languages: [java]
+    severity: INFO
+    message: "NotificationManager policy mutation"
+    metadata:
+      sink_class: state_mutation
+      sink_type: notification_policy_write
+    pattern-either:
+      - pattern: $X.setNotificationPolicy(...)
+      - pattern: $X.setInterruptionFilter(...)
+      - pattern: $X.setZenMode(...)
+      - pattern: $X.addAutomaticZenRule(...)
+      - pattern: $X.updateAutomaticZenRule(...)
+      - pattern: $X.removeAutomaticZenRule(...)
+      - pattern: $X.setNotificationListenerAccessGranted(...)
+      - pattern: $X.setNotificationListenerAccessGrantedForUser(...)
+      - pattern: $X.updateNotificationChannelForPackage(...)
+      - pattern: $X.createNotificationChannelsForPackage(...)
+
+  # 5. DevicePolicyManager state mutation.
+  - id: sink-devicepolicy-write
+    languages: [java]
+    severity: INFO
+    message: "DevicePolicyManager state mutation"
+    metadata:
+      sink_class: state_mutation
+      sink_type: device_policy_write
+    pattern-either:
+      - pattern: $X.setActiveAdmin(...)
+      - pattern: $X.setDeviceOwner(...)
+      - pattern: $X.setProfileOwner(...)
+      - pattern: $X.setApplicationRestrictions(...)
+      - pattern: $X.setLockTaskPackages(...)
+      - pattern: $X.addCrossProfileIntentFilter(...)
+      - pattern: $X.setUserRestriction(...)
+      - pattern: $X.setUserRestrictionForUser(...)
+
+  # 6. Runtime permission grant/revoke + flags.
+  - id: sink-runtime-perm
+    languages: [java]
+    severity: INFO
+    message: "Runtime permission mutation"
+    metadata:
+      sink_class: state_mutation
+      sink_type: runtime_perm_write
+    pattern-either:
+      - pattern: $X.grantRuntimePermission(...)
+      - pattern: $X.revokeRuntimePermission(...)
+      - pattern: $X.grantPermission(...)
+      - pattern: $X.revokePermission(...)
+      - pattern: $X.updatePermissionFlags(...)
+      - pattern: $X.setPermissionFlags(...)

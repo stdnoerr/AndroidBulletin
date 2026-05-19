@@ -1,18 +1,24 @@
 """Sink discovery sweep — Stage A semgrep + Stage B Sonnet classifier.
 
+The sweep is parameterised on `sink_class` (PR4.5 multi-catalog pivot).
+Each class has its own semgrep ruleset and classifier prompt:
+
+    sink_class       rules file                       prompt file
+    'file_uri'       rules-file-uri.yml               classifier_prompts/file_uri.md
+    'state_mutation' rules-state-mutation.yml         classifier_prompts/state_mutation.md
+
+Add a new class by registering a `SinkClassConfig` entry in
+`SINK_CLASS_CONFIGS`.
+
 Public entry points:
-    sweep(aosp_path, aosp_tag, conn, *, llm_client=None, dry_run=False) -> int
-        Full sweep: run semgrep across the AOSP corpus, resolve each hit to
-        an enclosing (class, method), call Sonnet for trust-context, upsert
-        every sink row. Returns the number of sinks written.
+    sweep(aosp_path, aosp_tag, conn, *, sink_class, llm_client=None, dry_run=False)
+        Full sweep for the given class.
 
-    refresh(aosp_path, aosp_tag, conn, *, llm_client=None) -> int
-        Incremental: re-hash files referenced by existing sinks; for files
-        whose content changed, re-sweep just those files. Returns count of
-        re-classified rows.
+    refresh(aosp_path, aosp_tag, conn, *, sink_class, llm_client=None)
+        Incremental re-sweep of files whose sha256 changed.
 
-    write_sinks_json(conn, out_path) -> None
-        Mirror the sink table to `data/sinks.json` for CodeQL consumption.
+    write_sinks_json(conn, out_path, *, sink_class)
+        Mirror the sink rows of one class to JSON for CodeQL consumption.
 """
 from __future__ import annotations
 
@@ -109,8 +115,78 @@ def _semgrep_bin() -> str:
     )
 
 
-def _rules_path() -> Path:
-    return Path(__file__).resolve().parent / "rules.yml"
+# ---------------------------------------------------------------------------
+# Sink-class registry — per-class rules, classifier prompt, rule_id→type map.
+# Adding a new sink class is: drop new rules.yml + prompt.md, register here.
+# ---------------------------------------------------------------------------
+
+_PKG_DIR = Path(__file__).resolve().parent
+
+
+@dataclass(frozen=True)
+class SinkClassConfig:
+    name: str
+    rules_file: Path
+    prompt_file: Path
+    rule_to_type: dict[str, str]
+
+
+SINK_CLASS_CONFIGS: dict[str, SinkClassConfig] = {
+    "file_uri": SinkClassConfig(
+        name="file_uri",
+        rules_file=_PKG_DIR / "rules-file-uri.yml",
+        prompt_file=_PKG_DIR / "classifier_prompts" / "file_uri.md",
+        rule_to_type={
+            "sink-new-file-two-arg": "new_File",
+            "sink-path-resolve": "path_resolve",
+            "sink-paths-get": "paths_get",
+            "sink-fileinputstream": "file_input_stream",
+            "sink-pfd-open": "parcel_fd_open",
+            "sink-cp-open-file": "content_provider_open_file",
+        },
+    ),
+    "state_mutation": SinkClassConfig(
+        name="state_mutation",
+        rules_file=_PKG_DIR / "rules-state-mutation.yml",
+        prompt_file=_PKG_DIR / "classifier_prompts" / "state_mutation.md",
+        rule_to_type={
+            "sink-appops-setmode": "appops_set_mode",
+            "sink-settings-put": "settings_put",
+            "sink-package-state-write": "package_state_write",
+            "sink-notification-policy": "notification_policy_write",
+            "sink-devicepolicy-write": "device_policy_write",
+            "sink-runtime-perm": "runtime_perm_write",
+        },
+    ),
+}
+
+
+def _config_for(sink_class: str) -> SinkClassConfig:
+    if sink_class not in SINK_CLASS_CONFIGS:
+        raise ValueError(
+            f"unknown sink_class {sink_class!r} "
+            f"(valid: {list(SINK_CLASS_CONFIGS)})"
+        )
+    return SINK_CLASS_CONFIGS[sink_class]
+
+
+def _rules_path(sink_class: str = "file_uri") -> Path:
+    return _config_for(sink_class).rules_file
+
+
+def _prompt_text(sink_class: str) -> str:
+    """Load the classifier system prompt for a sink class. Cached at
+    import time would be nicer but the file is tiny and we sweep rarely."""
+    cfg = _config_for(sink_class)
+    return cfg.prompt_file.read_text()
+
+
+def _sink_type_for_class(check_id: str, sink_class: str) -> str | None:
+    cfg = _config_for(sink_class)
+    for rule_id, sink_type in cfg.rule_to_type.items():
+        if check_id.endswith(rule_id):
+            return sink_type
+    return None
 
 
 def _files_to_scan(aosp_path: Path, only_files: list[Path] | None = None) -> list[Path]:
@@ -126,13 +202,14 @@ def _files_to_scan(aosp_path: Path, only_files: list[Path] | None = None) -> lis
 def run_semgrep(
     aosp_path: Path,
     *,
+    sink_class: str = "file_uri",
     only_files: list[Path] | None = None,
 ) -> list[dict]:
     """Run semgrep, return parsed `results` list. Splits the corpus into
     chunks so the CLI arg list doesn't blow past ARG_MAX on ~18k Java files.
     """
     bin_ = _semgrep_bin()
-    rules = _rules_path()
+    rules = _rules_path(sink_class)
     files = _files_to_scan(aosp_path, only_files=only_files)
     if not files:
         log.warning("no Java files matched under %s", aosp_path)
@@ -198,16 +275,21 @@ def _is_exposed_context(ctx: LineContext) -> bool:
 def hits_from_results(
     aosp_path: Path,
     results: list[dict],
+    *,
+    sink_class: str = "file_uri",
 ) -> list[SinkHit]:
     """Resolve each semgrep result to a SinkHit with enclosing context. Skip
     test files (everything under a `tests/`, `test/`, or `androidTest/`
     directory) since those produce noise without being on attack surface.
 
-    The user's spec — "every @Binder.Stub method whose body reaches one of
-    the above" — is read as a CONSTRAINT, not an extra pattern: file/URI
-    sink callsites are only catalog-worthy when the enclosing class is on
-    attack surface (Stub or ContentProvider). content_provider_open_file
-    rows are kept unconditionally because the method itself IS exposed.
+    Attack-surface filter (PR3): keep only callsites whose enclosing
+    class extends `*.Stub` or `ContentProvider`. Same for state_mutation
+    — privileged state writes outside Stub/CP aren't called by untrusted
+    clients.
+
+    The synthetic `binder_stub_reaches_sink` summary row is emitted only
+    for sink_class='file_uri'; PR4.5's state_mutation queries derive
+    stub-reaches-sink directly from the DB.
     """
     # Group results by file to amortize the Java scan cost.
     by_file: dict[str, list[dict]] = {}
@@ -236,7 +318,7 @@ def hits_from_results(
                 continue
             sink_type = (
                 (r.get("extra") or {}).get("metadata", {}).get("sink_type")
-                or _sink_type_from_rule(r.get("check_id") or "")
+                or _sink_type_for_class(r.get("check_id") or "", sink_class)
             )
             if not sink_type:
                 continue
@@ -275,9 +357,13 @@ def hits_from_results(
                 context=ctx,
             ))
 
-    # Add binder-stub-reaches-sink rows for every hit whose enclosing class
-    # extends *.Stub. We emit one extra row per (file, function) so the
-    # query bank can pick up Stub methods as a unit, not per-sink.
+    # Add binder-stub-reaches-sink summary rows ONLY for file_uri.
+    # PR4.5's state_mutation queries derive stub-reaches-sink from the
+    # DB at query time (see AttackSurface.qll::stubReachesUntrustedSink)
+    # and don't need the summary catalog row.
+    if sink_class != "file_uri":
+        return hits
+
     extra: dict[tuple[str, str], SinkHit] = {}
     for h in hits:
         if not (h.context and h.context.is_in_binder_stub()):
@@ -326,57 +412,12 @@ def _nearest_ctx(cmap: dict[int, LineContext], line: int) -> LineContext | None:
     return cmap.get(keys[idx])
 
 
-_RULE_TO_TYPE = {
-    "sink-new-file-two-arg": "new_File",
-    "sink-path-resolve": "path_resolve",
-    "sink-paths-get": "paths_get",
-    "sink-fileinputstream": "file_input_stream",
-    "sink-pfd-open": "parcel_fd_open",
-    "sink-cp-open-file": "content_provider_open_file",
-}
-
-
-def _sink_type_from_rule(check_id: str) -> str | None:
-    # check_id is like 'absp.sinks.rules.sink-new-file-two-arg' or just the slug
-    for rule_id, sink_type in _RULE_TO_TYPE.items():
-        if check_id.endswith(rule_id):
-            return sink_type
-    return None
-
-
 # ---------------------------------------------------------------------------
 # Stage B — LLM trust-context classifier
+#
+# The prompt for the classifier is sink-class-specific and lives at
+# `classifier_prompts/<sink_class>.md`. Loaded at classify() time.
 # ---------------------------------------------------------------------------
-
-_SYSTEM = """\
-You classify Android-framework sink callsites by their trust context.
-
-Input: a Java method body (~200 LOC) containing a sensitive sink call.
-Output: a single JSON object — no prose, no fences:
-
-{
-  "trust_check": "<one enum value>",
-  "untrusted_params": ["<param name>", ...],
-  "confidence": "low" | "medium" | "high",
-  "reasoning": "<≤ 30 words>"
-}
-
-`trust_check` enum (pick ONE):
-  - enforceCallingPermission          — explicit ctx.enforceCallingPermission(...) before the sink
-  - checkCallingUriPermission         — UriPermission grant check used to gate the sink
-  - clearCallingIdentity_block        — sink wrapped in clearCallingIdentity / restoreCallingIdentity
-  - assertCallerIsOwnerRootOrVerifier — PM-style assertCallerIsOwnerRootOrVerifier()/assertCallerIsOwnerOrRoot()
-  - hasSystemUid                      — Binder.getCallingUid() == SYSTEM_UID style check
-  - none_found                        — no caller-trust check apparent in the visible body
-  - other                             — a different but real trust check (free-form summary in reasoning)
-
-`untrusted_params`: subset of the method's PARAMETER names whose value flows
-into the sink WITHOUT being sanitised. Empty if the sink uses only constants
-or already-validated state. Use the parameter name spelled exactly as in
-the signature.
-
-`reasoning`: one-line natural-language note (≤ 30 words).
-"""
 
 
 def _extract_window(text: str, line: int, before: int = _CTX_LINES_BEFORE,
@@ -435,25 +476,28 @@ def _strip_fence(s: str) -> str:
 def classify(
     hit: SinkHit,
     *,
+    sink_class: str = "file_uri",
     client=None,
     model: str = _DEFAULT_MODEL,
     conn=None,
 ) -> SinkClassification:
     """Stage B: call Sonnet with the sink's enclosing method, parse the JSON.
+    The system prompt is sink-class-specific (PR4.5 multi-catalog pivot).
     On any parse/validation failure, return a low-confidence ``other`` row
     so the catalog still has the sink. Never raises into the caller."""
     if client is None:
         from absp.hunt.llm_proxy import LLMClient
         client = LLMClient(prefer="litellm", conn=conn)
     user = _build_classify_prompt(hit)
+    system_prompt = _prompt_text(sink_class)
     try:
         resp = client.call(
-            system=_SYSTEM,
+            system=system_prompt,
             user=user,
             model=model,
             max_tokens=512,
             temperature=0.0,
-            action="llm-sink-classify",
+            action=f"llm-sink-classify-{sink_class}",
         )
     except Exception as e:
         log.warning("classify transport failure on %s:%d (%s): %s",
@@ -510,32 +554,39 @@ def sweep(
     aosp_tag: str | None,
     conn,
     *,
+    sink_class: str = "file_uri",
     llm_client=None,
     only_files: list[Path] | None = None,
     dry_run: bool = False,
 ) -> int:
     """Full sweep. Returns sink-row write count.
 
+    sink_class selects which catalog this sweep populates. Each class has
+    its own semgrep rules + classifier prompt (registered in
+    SINK_CLASS_CONFIGS).
+
     only_files lets callers (refresh) scope the sweep to a known-stale set
     without re-running the entire semgrep pass.
     """
+    _config_for(sink_class)  # validate
     aosp_path = Path(aosp_path).resolve()
-    results = run_semgrep(aosp_path, only_files=only_files)
-    log.info("semgrep raw results: %d", len(results))
-    hits = hits_from_results(aosp_path, results)
-    log.info("post-filter hits: %d", len(hits))
+    results = run_semgrep(aosp_path, sink_class=sink_class, only_files=only_files)
+    log.info("[%s] semgrep raw results: %d", sink_class, len(results))
+    hits = hits_from_results(aosp_path, results, sink_class=sink_class)
+    log.info("[%s] post-filter hits: %d", sink_class, len(hits))
     if dry_run:
         from collections import Counter
         counts = Counter(h.sink_type for h in hits)
         log.info("dry-run breakdown by sink_type:")
         for stype, n in sorted(counts.items(), key=lambda kv: -kv[1]):
             log.info("  %-30s %d", stype, n)
-        # F1 quick check
-        for h in hits:
-            if "PackageInstallerSession" in h.file and h.function == "requestChecksums":
-                log.info("F1 ground truth present: %s:%d (%s)",
-                         h.file, h.lineno, h.sink_type)
-                break
+        if sink_class == "file_uri":
+            # F1 ground-truth smoke (only meaningful for file_uri).
+            for h in hits:
+                if "PackageInstallerSession" in h.file and h.function == "requestChecksums":
+                    log.info("F1 ground truth present: %s:%d (%s)",
+                             h.file, h.lineno, h.sink_type)
+                    break
         return len(hits)
 
     written = 0
@@ -551,20 +602,20 @@ def sweep(
             sha = None
         rel = _aosp_relative(aosp_path, abs_path)
 
-        # Idempotency shortcut: if every existing sink row for this file
-        # carries the same sha as the file's current content AND we have a
-        # row for every hit we're about to (re-)write, the file is clean —
-        # no LLM call needed. Just touch last_seen_ts via a no-op upsert.
-        existing = store.get_sinks_for_file(conn, rel)
+        # Idempotency shortcut: skip the classifier when every existing
+        # sink row for this file (in THIS sink_class) carries the same
+        # sha as the file's current content AND we have a row for every
+        # hit we're about to (re-)write.
+        existing = [r for r in store.get_sinks_for_file(conn, rel)
+                    if r["sink_class"] == sink_class]
         existing_keys = {(r["function"], r["lineno"], r["sink_type"]) for r in existing}
         existing_shas = {r["source_sha256"] for r in existing}
         hit_keys = {(h.function, h.lineno, h.sink_type) for h in file_hits}
         if (sha is not None and existing
                 and existing_shas == {sha}
                 and hit_keys.issubset(existing_keys)):
-            log.debug("sweep cache-hit: %s (skipping classifier)", rel)
+            log.debug("sweep cache-hit: %s [%s]", rel, sink_class)
             for r in existing:
-                # touch last_seen_ts but keep all labels
                 store.upsert_sink(
                     conn,
                     file=r["file"],
@@ -577,12 +628,13 @@ def sweep(
                     reasoning=r["reasoning"],
                     aosp_tag=aosp_tag or r["aosp_tag"],
                     source_sha256=sha,
+                    sink_class=sink_class,
                 )
                 written += 1
             continue
 
         for h in file_hits:
-            cls = classify(h, client=llm_client, conn=conn)
+            cls = classify(h, sink_class=sink_class, client=llm_client, conn=conn)
             store.upsert_sink(
                 conn,
                 file=h.file,
@@ -595,6 +647,7 @@ def sweep(
                 reasoning=cls.reasoning,
                 aosp_tag=aosp_tag,
                 source_sha256=sha,
+                sink_class=sink_class,
             )
             written += 1
     return written
@@ -605,13 +658,13 @@ def refresh(
     aosp_tag: str | None,
     conn,
     *,
+    sink_class: str = "file_uri",
     llm_client=None,
 ) -> int:
-    """Re-classify only sinks whose source file's sha256 has changed since
-    the last sweep. Returns the count of files re-swept."""
+    """Re-classify sinks of the given class whose source file's sha256 changed."""
+    _config_for(sink_class)
     aosp_path = Path(aosp_path).resolve()
-    rows = store.iter_sinks(conn)
-    # group by file → list of (sha, rows)
+    rows = store.iter_sinks_by_class(conn, sink_class)
     by_file: dict[str, list] = {}
     for r in rows:
         by_file.setdefault(r["file"], []).append(r)
@@ -630,28 +683,34 @@ def refresh(
             stale_paths.append(abs_p)
 
     if not stale_paths:
-        log.info("refresh: no stale files")
+        log.info("[%s] refresh: no stale files", sink_class)
         return 0
-    log.info("refresh: %d stale files; re-sweeping just those", len(stale_paths))
-    # Drop existing rows for stale files so removed sinks disappear from
-    # the catalog instead of lingering.
+    log.info("[%s] refresh: %d stale files", sink_class, len(stale_paths))
     for p in stale_paths:
-        store.delete_sinks_for_file(conn, _aosp_relative(aosp_path, p))
+        # Only drop rows of THIS sink_class so other catalogs aren't affected.
+        rel = _aosp_relative(aosp_path, p)
+        conn.execute(
+            "DELETE FROM sink WHERE file = ? AND sink_class = ?",
+            (rel, sink_class),
+        )
     return sweep(aosp_path, aosp_tag, conn,
-                 llm_client=llm_client, only_files=stale_paths)
+                 sink_class=sink_class, llm_client=llm_client,
+                 only_files=stale_paths)
 
 
-def write_sinks_json(conn, out_path: Path) -> None:
-    """Mirror the sink table to a JSON file CodeQL queries can consume."""
-    rows = store.iter_sinks(conn)
+def write_sinks_json(conn, out_path: Path, *, sink_class: str = "file_uri") -> None:
+    """Mirror the sink rows of one class to JSON for CodeQL consumption."""
+    rows = store.iter_sinks_by_class(conn, sink_class)
     payload = {
         "schema_version": 1,
+        "sink_class": sink_class,
         "generated_at": _now(),
         "sinks": [
             {
                 "file": r["file"],
                 "function": r["function"],
                 "lineno": r["lineno"],
+                "sink_class": r["sink_class"],
                 "sink_type": r["sink_type"],
                 "trust_check": r["trust_check"],
                 "untrusted_params": json.loads(r["untrusted_params"] or "[]"),
