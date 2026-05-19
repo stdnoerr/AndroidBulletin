@@ -309,9 +309,11 @@ queries:
       gate_added: composite OR (checkPermission + isCore + isSystemApp + appId)
       held_out: false
 
-    # Held-out — over-fit detector. CVE-2023-20918 PendingIntentRecord.send,
-    # named-caller-predicate idiom (mAtmInternal.isCallerRecents). Note the
-    # brief said SystemUI; the verified patch uses Recents.
+    # PR 4.6.3, 2026-05-20: was held-out for PR 4.6. PR 4.6.2 extended
+    # sink-pending-intent-flags with a dispatch-time addFlags pattern
+    # specifically to catch this CVE's fix idiom, contaminating it as
+    # training data. Reclassified in-scope. Fresh held-out drawn blind
+    # below. See memory/feedback_no_held_out_driven_design.md
     - cve: CVE-2023-20918
       project: platform/frameworks/base
       fix_sha: 16c604aa7c253ce5cf075368a258c0b21386160d
@@ -319,4 +321,4 @@ queries:
       sink_file: services/core/java/com/android/server/am/PendingIntentRecord.java
       sink_line: 0
       gate_added: isCallerRecents named-caller-predicate
-      held_out: true
+      held_out: false

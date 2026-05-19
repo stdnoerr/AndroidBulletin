@@ -6,6 +6,44 @@ it. Keep this file short; move items to a PR brief when they get scheduled.
 
 ---
 
+## CT1 held-out hygiene policy
+
+**Source:** PR 4.6.3, 2026-05-20.
+
+Held-out CVEs in `scripts/codeql_litmus.yml` are overfit detectors.
+**Rule, catalog, or query modifications that target a held-out CVE
+are not permitted.** PR 4.6.2 violated this when the
+`sink-pending-intent-flags` `addFlags` extension was driven by held-out
+CVE-2023-20918's failure; the rule extension is independently correct
+but the held-out result became contaminated. PR 4.6.3 reclassified
+that CVE in-scope and drew a fresh held-out via blind SQL sampling.
+
+**Protocol** (codified in
+`memory/feedback_no_held_out_driven_design.md`):
+
+1. Pool query: `fix_commit` rows in scope whose touched files match
+   the catalog's target directories, excluding all in-scope CVEs,
+   with the patch cached locally (`git cat-file -e <sha>` returns 0
+   under `GIT_NO_LAZY_FETCH=1`).
+2. Random sample (`random.sample(pool, 3)` — 3 trials for rate, not
+   single binary). Seeded for auditable reproducibility.
+3. **Do not** open / `cat` / Read held-out patch files before
+   `validate` completes. Read pre-pick is permitted only to confirm
+   the patch parses (`git show --stat`, line count > 0).
+4. Whatever the held-out verdicts are, that is the acceptance signal.
+   Failures are recorded as generalization gaps in this file; they
+   may inform a *future* PR's design only after the failing CVE has
+   been reclassified in-scope AND a fresh held-out drawn for that PR.
+
+PR 4.6.3 baseline: 3 picks blind, 1 meaningful FAIL (CVE-2023-40094 —
+catalog miss for IActivityTaskManager.aidl + ATMS surface that CT1
+doesn't reach via the current sink rules), 2 infra-failures
+(CVE-2023-21109 pre.db build error, CVE-2025-26436 build timeout at
+2400 s). Generalization gap acknowledged; CT1 is **not** modified to
+chase the FAIL.
+
+---
+
 ## `notification_policy_write` rule needs service-side rewrite
 
 **Source:** PR 4.5 sign-off, 2026-05-19.
