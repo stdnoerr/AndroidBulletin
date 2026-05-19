@@ -25,6 +25,7 @@ import datetime as dt
 import json
 import logging
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -45,6 +46,13 @@ DEFAULT_REPORT_DIR = Path("data")
 CLONES_ROOT = Path("data") / "clones"
 SCRATCH_DIR = Path("data") / "calibration_scratch"
 
+# Dedicated dir for the per-CVE pre.db cache. Kept separate from the
+# SARIF cache so the user can `rm -rf` it whenever the calibration
+# manifest changes invalidate every pre.db at once (e.g. a parent_sha
+# revision). Each entry is ~1.3 GB so the cache costs disk; rebuild is
+# ~25 min so the trade-off is favourable for iteration loops.
+PRE_DB_CACHE_DIR = SCRATCH_DIR / "pre_db_cache"
+
 
 def _cached_sarif_path(cve_id: str, query_id: str, phase: str) -> Path:
     """Per-(cve, query, phase) SARIF cache. validate_one writes here at
@@ -56,8 +64,46 @@ def _cached_sarif_path(cve_id: str, query_id: str, phase: str) -> Path:
 def _cached_pre_db_path(cve_id: str) -> Path:
     """Per-CVE pre.db cache. Only the pre-fix DB is cached — post-fix
     uses either the shared production DB or a per-CVE rebuild. Pre-fix
-    must be per-CVE because parent_sha is unique to the bug."""
-    return SCRATCH_DIR / f"db_{cve_id}_pre"
+    must be per-CVE because parent_sha is unique to the bug.
+
+    Stored under `PRE_DB_CACHE_DIR` (separate from SARIFs) so a single
+    `rm -rf data/calibration_scratch/pre_db_cache/` clears every cached
+    pre.db without disturbing the SARIF caches.
+    """
+    return PRE_DB_CACHE_DIR / f"db_{cve_id}_pre"
+
+
+def _persist_pre_db_to_cache(workspace_pre_db: Path, cve_id: str) -> None:
+    """Copy a freshly-built `workspace_pre_db` into the per-CVE pre.db
+    cache. Idempotent: skips if the cache already holds a complete DB
+    (codeql-database.yml present). Logs but does not raise on errors —
+    a failed cache write must not poison the validate run itself.
+
+    Why copy and not move: `workspace_pre_db` typically lives in /tmp
+    (tmpfs) and the cache lives on disk, so `os.rename` would EXDEV
+    fail anyway. `shutil.copytree` handles the cross-FS path.
+    """
+    cache_path = _cached_pre_db_path(cve_id)
+    if (cache_path / "codeql-database.yml").exists():
+        return  # already cached
+    PRE_DB_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    try:
+        # Use a temp name first then rename to make the cache hit
+        # idempotent in the face of an interrupted copy.
+        tmp = cache_path.with_suffix(".tmp")
+        if tmp.exists():
+            shutil.rmtree(tmp, ignore_errors=True)
+        # symlinks=True preserves CodeQL's internal symlinks (under
+        # `trap/java/`) as symlinks instead of dereferencing them.
+        # ignore_dangling_symlinks=True swallows the OSError when a
+        # symlink points to a non-existent target — codeql sometimes
+        # leaves these in finalized DBs and they're cosmetic.
+        shutil.copytree(workspace_pre_db, tmp,
+                        symlinks=True, ignore_dangling_symlinks=True)
+        os.replace(tmp, cache_path)
+        log.info("cached pre.db for %s at %s", cve_id, cache_path)
+    except OSError as e:
+        log.warning("pre.db cache write failed for %s: %s", cve_id, e)
 
 # Wildcard YAML lives inside extensions/ so the qlpack picks it up via the
 # dataExtensions glob. Removed after every validate run; presence during
@@ -92,6 +138,13 @@ class CVEValidationResult:
     post_fix_hit_at_sink: bool
     held_out: bool = False
     error: str | None = None
+    # PR 4.6.1 — per-path acceptance. Populated for path-problem queries
+    # (currently CT1). Each tuple is (entry_signature, sink_line).
+    # `pre_only_paths_at_sink` non-empty == at least one ungated path
+    # closed by the fix, which is the strict per-path verdict.
+    pre_paths_at_sink: frozenset[tuple[str, int]] = field(default_factory=frozenset)
+    post_paths_at_sink: frozenset[tuple[str, int]] = field(default_factory=frozenset)
+    pre_only_paths_at_sink: frozenset[tuple[str, int]] = field(default_factory=frozenset)
 
 
 def _load_manifest(path: Path) -> dict[str, list[CalibrationCVE]]:
@@ -514,6 +567,79 @@ def _hit_at_sink_file(sarif_paths: list[Path], query_id: str,
     return False
 
 
+# PR 4.6.1 path-level acceptance. A path-problem SARIF has one result
+# per (entry, sink) pair; the entry method is the first node of the
+# result's first codeFlow.threadFlows.locations sequence. We extract
+# (entry_signature, sink_line) tuples per sink_file so the validate
+# diff can identify a pre-only path even when totals are equal.
+
+_PATH_ENTRY_FROM_MSG = re.compile(r"from ([A-Za-z0-9_$.]+::[A-Za-z0-9_<>]+)")
+
+
+def _paths_at_sink_file(sarif_paths: list[Path], sink_file: str,
+                        sink_line: int) -> set[tuple[str, int]]:
+    """Return the set of (entry_signature, sink_line) tuples whose sink
+    location's URI endswith `sink_file` and lies within ±5 lines of
+    `sink_line` (when sink_line > 0, else file-only).
+
+    `entry_signature` is derived from the CT1 message text
+    (`from <Class>::<method>`); this is stable across pre/post DBs even
+    when line numbers shift. For SARIFs that pre-date PR 4.6.1 (no
+    codeFlows / no entry in message), the entry is the literal string
+    `"<unknown-entry>"` — those callers should use `_hit_at_sink_file`
+    instead.
+    """
+    import json
+    out: set[tuple[str, int]] = set()
+    for sarif_path in sarif_paths:
+        if not sarif_path.exists():
+            continue
+        try:
+            doc = json.loads(sarif_path.read_text())
+        except Exception:
+            continue
+        for run in doc.get("runs", []):
+            for result in run.get("results") or []:
+                msg = (result.get("message") or {}).get("text", "")
+                entry_match = _PATH_ENTRY_FROM_MSG.search(msg)
+                entry = entry_match.group(1) if entry_match else "<unknown-entry>"
+                primary = (result.get("locations") or [{}])[0]
+                phys = primary.get("physicalLocation") or {}
+                uri = (phys.get("artifactLocation") or {}).get("uri", "")
+                region = phys.get("region") or {}
+                line = int(region.get("startLine", 0))
+                if not uri.endswith(sink_file):
+                    continue
+                if sink_line > 0 and abs(line - sink_line) > 5:
+                    continue
+                out.add((entry, line))
+    return out
+
+
+def _pre_only_paths(pre_paths: list[Path], post_paths: list[Path],
+                    sink_file: str, sink_line: int
+                    ) -> tuple[set[tuple[str, int]],
+                               set[tuple[str, int]],
+                               set[tuple[str, int]]]:
+    """Compute the per-(entry, sink) diff at `sink_file`. Returns
+    `(pre_at_sink, post_at_sink, pre_only)`. `pre_only` is the set
+    of paths that fire pre-fix but NOT post-fix; non-empty means at
+    least one ungated chain was closed by the fix.
+
+    The line equality between pre and post uses ±5 already baked into
+    `_paths_at_sink_file`, so a path that moved a few lines doesn't
+    falsely register as 'closed'.
+    """
+    pre_set = _paths_at_sink_file(pre_paths, sink_file, sink_line)
+    post_set = _paths_at_sink_file(post_paths, sink_file, sink_line)
+    # For diff, compare on entry only (line numbers drift between
+    # parent_sha and the production tag, which would make them never
+    # match even when the path is semantically the same).
+    post_entries = {e for (e, _) in post_set}
+    pre_only = {(e, ln) for (e, ln) in pre_set if e not in post_entries}
+    return pre_set, post_set, pre_only
+
+
 def validate_one(
     cve: CalibrationCVE,
     query_id: str,
@@ -574,6 +700,10 @@ def validate_one(
                     post_fix_hits=-1, post_fix_hit_at_sink=False,
                     error="pre-fix DB build failed",
                 )
+            # Promote the freshly-built pre.db to the cache so the next
+            # iteration (manifest tweak, query rewrite, etc.) skips this
+            # ~25-min rebuild. Best-effort; failure is logged-not-raised.
+            _persist_pre_db_to_cache(pre_db, cve.cve)
         pre_n, pre_paths = _run_query_on_db(pre_db, query_id, workspace_pre_sarif)
 
     # ---- Post-fix side ----
@@ -613,6 +743,13 @@ def validate_one(
     pre_hit = _hit_at_sink_file(pre_paths, query_id, cve.sink_file, cve.sink_line)
     post_hit = _hit_at_sink_file(post_paths, query_id, cve.sink_file, cve.sink_line)
 
+    # PR 4.6.1 path-level acceptance. Returns empty sets for
+    # @kind problem queries (no codeFlows / no `from X::Y` in message);
+    # populated for path-problem queries like the post-4.6.1 CT1.
+    pre_set, post_set, pre_only = _pre_only_paths(
+        pre_paths, post_paths, cve.sink_file, cve.sink_line
+    )
+
     # Persist SARIFs out of the workspace before cleanup. The persist
     # location is the same as the cache location, so on a subsequent
     # validate run the same (cve, query, phase) tuple short-circuits.
@@ -640,6 +777,9 @@ def validate_one(
         cve=cve.cve, query_id=query_id, held_out=cve.held_out,
         pre_fix_hits=pre_n, pre_fix_hit_at_sink=pre_hit,
         post_fix_hits=post_n, post_fix_hit_at_sink=post_hit,
+        pre_paths_at_sink=frozenset(pre_set),
+        post_paths_at_sink=frozenset(post_set),
+        pre_only_paths_at_sink=frozenset(pre_only),
     )
 
 
@@ -722,15 +862,31 @@ def _render_markdown(
         lines.extend(["",
                       f"## {qid}",
                       "",
-                      "| CVE | held_out | pre-fix hits | hit-at-sink | post-fix hits | post-fix-clean | error |",
-                      "|---|---|---:|---:|---:|---:|---|"])
+                      "| CVE | held_out | pre-fix hits | hit-at-sink | post-fix hits | post-fix-clean | pre-only paths | path-verdict | error |",
+                      "|---|---|---:|---:|---:|---:|---:|:--:|---|"])
         for r in rs:
+            n_pre_only = len(r.pre_only_paths_at_sink)
+            # PR 4.6.1 path-verdict: a pre-only path (entry, sink) tuple
+            # that doesn't appear post-fix means at least one ungated
+            # chain was closed. Equivalent to "fix worked" for that path.
+            if r.error:
+                path_verdict = ""
+            elif n_pre_only > 0:
+                path_verdict = "PASS"
+            elif r.pre_fix_hit_at_sink and not r.post_fix_hit_at_sink:
+                # File-level fallback: pre-fix had any hit at sink_file
+                # and post-fix has none. This is the strict PR 4.6 form.
+                path_verdict = "PASS (file)"
+            else:
+                path_verdict = "FAIL"
             lines.append(
                 f"| {r.cve} | {'YES' if r.held_out else 'no'} | "
                 f"{r.pre_fix_hits} | "
                 f"{'YES' if r.pre_fix_hit_at_sink else 'no'} | "
                 f"{r.post_fix_hits} | "
                 f"{'YES' if not r.post_fix_hit_at_sink and not r.error else 'no'} | "
+                f"{n_pre_only} | "
+                f"{path_verdict} | "
                 f"{r.error or ''} |"
             )
     return "\n".join(lines) + "\n"

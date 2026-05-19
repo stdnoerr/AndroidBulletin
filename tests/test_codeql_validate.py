@@ -19,6 +19,7 @@ from absp.codeql.validate import (
     _load_manifest, _render_markdown,
     _shared_post_db_for, _project_tag_sha, _fix_is_ancestor_of,
     _fix_in_tree_at, _commit_author_date,
+    _paths_at_sink_file, _pre_only_paths,
     CalibrationCVE, CVEValidationResult,
     validate_one, validate_all,
     PRODUCTION_DB_PROJECTS, PRODUCTION_TAG,
@@ -311,6 +312,130 @@ def test_validate_one_uses_shared_post_db_skips_post_build(tmp_path):
             f"expected 1 checkout, got {ck.call_count}: {ck.call_args_list}"
         assert bd.call_count == 1, \
             f"expected 1 build, got {bd.call_count}: {bd.call_args_list}"
+
+
+# ---------------------------------------------------------------------------
+# PR 4.6.1 — path-level acceptance from path-problem SARIF
+# ---------------------------------------------------------------------------
+
+def _write_pathproblem_sarif(path: Path, results: list[dict]) -> None:
+    """Helper: write a minimal SARIF v2 with one run, given results
+    each shaped {entry, file, line}. Mirrors the layout CT1 emits."""
+    sarif = {"version": "2.1.0", "runs": [{"results": []}]}
+    for r in results:
+        sarif["runs"][0]["results"].append({
+            "ruleId": "absp/control-transfer-no-caller-consumption",
+            "message": {"text": f"CT1: ... from {r['entry']} via ..."},
+            "locations": [{
+                "physicalLocation": {
+                    "artifactLocation": {"uri": r["file"]},
+                    "region": {"startLine": r["line"]},
+                },
+            }],
+            "codeFlows": [{"threadFlows": [{"locations": []}]}],
+        })
+    path.write_text(json.dumps(sarif))
+
+
+def test_paths_at_sink_file_extracts_entry_and_line(tmp_path):
+    """`_paths_at_sink_file` parses the 'from X::Y' tag from message
+    text and the sink line from the result's first location."""
+    sarif = tmp_path / "ct1.sarif"
+    _write_pathproblem_sarif(sarif, [
+        {"entry": "ATMS::startNextMatchingActivity",
+         "file": "services/core/.../ActivityTaskManagerService.java",
+         "line": 1100},
+        {"entry": "ATMS::startActivity",
+         "file": "services/core/.../ActivityTaskManagerService.java",
+         "line": 1100},
+        # Wrong file — should be filtered out.
+        {"entry": "Other::method",
+         "file": "services/core/.../OtherFile.java",
+         "line": 200},
+    ])
+    paths = _paths_at_sink_file(
+        [sarif], "ActivityTaskManagerService.java", 0)
+    assert paths == {
+        ("ATMS::startNextMatchingActivity", 1100),
+        ("ATMS::startActivity", 1100),
+    }
+
+
+def test_paths_at_sink_file_line_window(tmp_path):
+    """When sink_line > 0, only paths within ±5 lines match."""
+    sarif = tmp_path / "ct1.sarif"
+    _write_pathproblem_sarif(sarif, [
+        {"entry": "A::b", "file": "X.java", "line": 95},   # 5 off — in window
+        {"entry": "A::c", "file": "X.java", "line": 100},  # exact match
+        {"entry": "A::d", "file": "X.java", "line": 200},  # too far
+    ])
+    paths = _paths_at_sink_file([sarif], "X.java", 100)
+    assert paths == {("A::b", 95), ("A::c", 100)}
+
+
+def test_pre_only_paths_finds_closed_path(tmp_path):
+    """`_pre_only_paths` returns the (entry, sink) tuples that fire
+    pre-fix but NOT post-fix. Diff is on the entry — line numbers
+    drift between parent_sha and the production tag."""
+    pre = tmp_path / "pre.sarif"
+    post = tmp_path / "post.sarif"
+    _write_pathproblem_sarif(pre, [
+        {"entry": "ATMS::startNextMatchingActivity",
+         "file": "ActivityTaskManagerService.java", "line": 1100},
+        {"entry": "ATMS::startActivity",
+         "file": "ActivityTaskManagerService.java", "line": 1100},
+    ])
+    _write_pathproblem_sarif(post, [
+        # startNextMatchingActivity dropped post-fix (gate added).
+        # startActivity remains (reached from other entries).
+        {"entry": "ATMS::startActivity",
+         "file": "ActivityTaskManagerService.java", "line": 1200},
+    ])
+    pre_set, post_set, pre_only = _pre_only_paths(
+        [pre], [post], "ActivityTaskManagerService.java", 0)
+    assert ("ATMS::startNextMatchingActivity", 1100) in pre_set
+    assert {e for (e, _) in post_set} == {"ATMS::startActivity"}
+    assert pre_only == {("ATMS::startNextMatchingActivity", 1100)}
+
+
+def test_pre_only_paths_empty_when_all_persist(tmp_path):
+    """If every pre-fix entry also appears post-fix, pre_only is empty
+    — the fix didn't close any entry's ungated chain at sink_file."""
+    pre = tmp_path / "pre.sarif"
+    post = tmp_path / "post.sarif"
+    _write_pathproblem_sarif(pre, [
+        {"entry": "A::m", "file": "X.java", "line": 10},
+        {"entry": "B::n", "file": "X.java", "line": 11},
+    ])
+    _write_pathproblem_sarif(post, [
+        # Same entries, different lines — counts as same path for diff.
+        {"entry": "A::m", "file": "X.java", "line": 20},
+        {"entry": "B::n", "file": "X.java", "line": 21},
+    ])
+    _, _, pre_only = _pre_only_paths([pre], [post], "X.java", 0)
+    assert pre_only == set()
+
+
+def test_paths_at_sink_file_handles_legacy_no_entry_msg(tmp_path):
+    """SARIFs from the PR 4.6 (pre-path-problem) CT1 don't carry the
+    `from X::Y` tag in their message. Those rows still produce a
+    parseable entry — `<unknown-entry>` — so they don't crash the
+    diff; but they all collapse onto the same key, which is a
+    deliberate degradation: legacy SARIFs lose per-path resolution."""
+    sarif = tmp_path / "legacy.sarif"
+    sarif.write_text(json.dumps({
+        "version": "2.1.0",
+        "runs": [{"results": [{
+            "ruleId": "absp/control-transfer-no-caller-consumption",
+            "message": {"text": "CT1: ... no `from` clause here"},
+            "locations": [{"physicalLocation": {
+                "artifactLocation": {"uri": "X.java"},
+                "region": {"startLine": 10},
+            }}],
+        }]}]
+    }))
+    paths = _paths_at_sink_file([sarif], "X.java", 0)
+    assert paths == {("<unknown-entry>", 10)}
 
 
 def test_validate_one_falls_back_to_per_cve_post_build(tmp_path):

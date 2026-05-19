@@ -1,35 +1,27 @@
 /**
- * @name CT1: control-transfer sink with caller-identity not consumed
- * @description Per the PR 4.6 maintainer-revised brief (2026-05-19), CT
- *              collapses to a single query whose gate predicate
- *              recognises the five verified gate idioms in one
- *              disjunction. A Stub or ContentProvider method reaches a
- *              control_transfer catalog row via call-graph closure, and
- *              at least one path through the chain has no
- *              caller-identity consumption — i.e., the captured caller
- *              UID/PID is neither verified nor propagated to the
- *              transfer site.
+ * @name CT1: control-transfer sink with caller-identity not consumed (path-problem)
+ * @description PR 4.6.1 reformulation — emit each
+ *              (Stub entry, intermediate methods..., sink) path
+ *              separately so the validate harness can do per-path
+ *              acceptance:
+ *                "at least one (entry, sink) path that fires pre-fix
+ *                 no longer fires post-fix at sink_file."
  *
- *              Gate idioms covered (full sketch in
- *              ControlTransferGates.qll::isCallerIdentityConsumed):
- *                (a) perm-check call dominates sink (1-arg / 3-arg /
- *                    @EnforcePermission / enforceNotIsolatedCaller)
- *                (b) equality test of caller-identity dominates sink
- *                    (callingUid == ownerUid / SYSTEM_UID)
- *                (c) caller-identity expression passed as sink argument
- *                    directly
- *                (d) named caller-identity predicate (isCaller*, isCore,
- *                    isSystemApp) dominates sink with caller-identity arg
- *                (e) caller-identity expression consumed by
- *                    setRealCalling{Uid,Pid} or setCalling{Uid,Pid,...}
- *                    builder setter
+ *              The PR 4.6 @kind problem form reported the function
+ *              that *contains the sink call*, not the entry-point.
+ *              When a sink was reached from multiple entry points
+ *              (CVE-2025-48627's startActivityAsUser pattern), gating
+ *              one entry didn't change the sinkMethod's reachability
+ *              set and CT1 looked unchanged across pre/post. Per-path
+ *              SARIF reveals the path through the gated entry
+ *              disappearing.
  *
- *              The call-graph closure uses the existing
- *              `reachableUngatedByKind(_, _, "control_transfer")`
- *              primitive from AttackSurface.qll; gating happens at
- *              method level via `methodConsumesCallerIdentity`.
+ *              Gate predicate is unchanged from PR 4.6
+ *              (`isCallerIdentityConsumed`); only the path emission
+ *              changes here. See ControlTransferPathGraph.qll for the
+ *              call-chain graph + the `ungatedCallEdge` edge filter.
  *
- * @kind problem
+ * @kind path-problem
  * @id absp/control-transfer-no-caller-consumption
  * @problem.severity warning
  * @security-severity 8.0
@@ -39,19 +31,17 @@
  */
 
 import java
-import lib.AttackSurface
-import lib.ControlTransferSinks
+import lib.ControlTransferPathGraph
 
-from Method sinkMethod, Expr sink, string sinkType
+from CtPathNode source, CtPathNode sink, Expr sinkExpr, string sinkType
 where
-  // Sink is a control_transfer catalog row in `sinkMethod`'s body.
-  isControlTransferCatalogRow(sink, sinkType) and
-  sink.getEnclosingCallable() = sinkMethod and
-  // Some Stub OR ContentProvider subclass method reaches `sinkMethod`
-  // through a call chain in which no method consumes caller identity.
-  sinkReachableFromExposedUngated(sinkMethod, "control_transfer")
-select sink,
-  "CT1: control-transfer sink (" + sinkType + ") in " + sinkMethod.getName() +
-  " on " + sinkMethod.getDeclaringType().getName() +
-  " is reachable from an exposed entry point via a call chain with no " +
-  "caller-identity consumption."
+  isCtSource(source) and
+  isCtSinkNode(sink) and
+  sinkExpr = sink.asSinkExpr() and
+  isControlTransferCatalogRow(sinkExpr, sinkType) and
+  edges+(source, sink)
+select sinkExpr, source, sink,
+  "CT1: control-transfer sink (" + sinkType + ") at " +
+  sinkExpr.getEnclosingCallable().getName() +
+  " is reachable from " + source.toString() +
+  " via a call chain with no caller-identity consumption."

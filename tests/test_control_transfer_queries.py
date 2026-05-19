@@ -38,10 +38,43 @@ def test_ct1_query_declares_problem_kind():
 
 
 def test_ct1_imports_control_transfer_sinks():
+    """CT1 consumes the control_transfer catalog. After PR 4.6.1 it
+    imports the path-graph module which in turn imports
+    ControlTransferSinks / AttackSurface / ControlTransferGates — we
+    accept either the direct or transitive import shape."""
     text = CT1_QL.read_text()
-    assert "import lib.ControlTransferSinks" in text
-    assert "import lib.AttackSurface" in text
-    assert '"control_transfer"' in text
+    has_pathgraph = "import lib.ControlTransferPathGraph" in text
+    has_direct = ("import lib.ControlTransferSinks" in text
+                  and "import lib.AttackSurface" in text)
+    assert has_pathgraph or has_direct, (
+        "CT1 must import either ControlTransferPathGraph (PR 4.6.1) "
+        "or both ControlTransferSinks + AttackSurface (PR 4.6)")
+
+
+def test_ct1_is_path_problem_query():
+    """PR 4.6.1: CT1 is now @kind path-problem so each finding carries
+    an explicit (entry, sink) path that the validate harness can diff."""
+    text = CT1_QL.read_text()
+    assert "@kind path-problem" in text, \
+        "CT1 must be @kind path-problem after PR 4.6.1"
+    # Path-problem queries select (sink, source, sink, message).
+    # Look for the four-column select rather than the two-column one.
+    assert "select sinkExpr, source, sink" in text or \
+           "select sink, source, sink" in text, \
+        "CT1's select must emit (sink, source, sink, message) for path-problem"
+
+
+def test_ct_pathgraph_qll_present():
+    """ControlTransferPathGraph.qll exposes the custom call-chain
+    PathGraph used by CT1 after PR 4.6.1."""
+    qll = (Path(__file__).resolve().parent.parent
+           / "absp" / "codeql" / "lib"
+           / "ControlTransferPathGraph.qll")
+    assert qll.exists(), "ControlTransferPathGraph.qll missing"
+    text = qll.read_text()
+    assert "newtype TCtPathNode" in text
+    assert "query predicate edges" in text
+    assert "ungatedCallEdge" in text
 
 
 def test_control_transfer_sinks_qll_declares_extensible_predicate():

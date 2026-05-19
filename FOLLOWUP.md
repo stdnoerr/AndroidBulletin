@@ -49,40 +49,75 @@ the sweep produces catalog rows for it.
 
 ---
 
-## CT1 needs path-problem reformulation for multi-entry sinks
+## CT1 `activity_start` catalog needs ActivityStarter coverage
 
-**Source:** PR 4.6 sign-off, 2026-05-19.
+**Source:** PR 4.6.1 sign-off, 2026-05-19.
 
 **Symptom:** CVE-2025-48627's fix gates `startNextMatchingActivity` via
-uid-capture + `setRealCallingUid` (branch (e) of `isCallerIdentityConsumed`).
-The gate predicate is verified to fire on the synthetic fixture
-(`tests/test_control_transfer_gates.py::Idiom3_BuilderSetter`), but on
-the real SARIF the function-level diff between pre- and post-fix DBs
-shows no change at `ActivityTaskManagerService.java`. CT1 fails the
-revised acceptance criterion #6 for this CVE.
+uid-capture + `setRealCallingUid` (branch (e) of
+`isCallerIdentityConsumed`). The gate predicate is verified to fire on
+the synthetic fixture (`tests/test_control_transfer_gates.py::
+Idiom3_BuilderSetter`). PR 4.6 saw it FAIL at function-level. PR 4.6.1
+converted CT1 to `@kind path-problem` so each finding carries
+per-(entry, sink) granularity — and **CVE-2025-48627 still fails**
+with `pre_only_paths=0`.
 
-**Why:** CT1's `select` reports the function that *contains the sink
-call*, not the entry-point Stub method the gate is on.
-`startNextMatchingActivity` reaches its activity-start sinks through
-a chain (`activityStarter.execute()` etc.) whose sinks live in
-downstream methods (`startActivity`, `startActivityAsUser`). Those
-downstream methods are reachable from many other ungated Stub entries,
-so gating one entry doesn't change the downstream function's
-reachability set.
+**Why this isn't a path-problem issue:** `startNextMatchingActivity`
+body has no direct call to any `activity_start` catalog-pattern sink
+name. Its actual control transfer goes through
+`mActivityStarter.setRealCallingUid(...)...execute()`. The chain
+bottoms out inside `ActivityStarter.execute()` — and there are **zero
+`activity_start` catalog rows in `ActivityStarter.java`**. The 5 rows
+in ATMS.java are at other Stub methods (`startActivityFromRecents`,
+`reportAssistContextExtras`, `startActivityAsUser`,
+`startConfirmDeviceCredentialIntent`). CT1's path-graph correctly
+excludes `startNextMatchingActivity` as a source because there's no
+reachable sink — the path-problem reformulation can't help when the
+graph has no destination.
 
-**Concrete action:**
+The 3 PASS-ing CVEs (CVE-2025-0097, CVE-2024-0038, CVE-2023-21266) all
+have entry methods that DO reach catalog sinks; path-level gating
+works there as designed.
 
-1. Convert `CT1.ql` from `@kind problem` to `@kind path-problem` so
-   each finding carries an explicit `entry -> ... -> sink` path. Apply
-   the gate suppression at *path* granularity, not at "any-path-exists"
-   granularity.
-2. Or: change the acceptance criterion to "at least one (entry, sink)
-   path that fires pre-fix no longer fires post-fix" — requires path
-   recording in the validate harness too.
+**Concrete action:** Extend `sink-activity-start-privileged` (or add a
+sibling rule) to catch the Builder-style activity-start path that
+ActivityStarter uses. Candidates:
 
-**Effort:** ~1 day for CT1 alone. Q1.b's PathGraph experience suggests
-PathGraph can OOM on large corpora; budget extra for that risk. May
-want a coarser fallback (e.g., per-entry-point hit count diff).
+```yaml
+# Match .execute() on an ActivityStarter / *Starter receiver — the
+# common end-of-chain in AOSP Builder-pattern activity launches.
+- pattern: $X.execute(...)
+  metadata:
+    sink_class: control_transfer
+    sink_type: activity_start
+  pattern-inside: class $C { ... ActivityStarter $S; ... }
+  # plus a Sonnet trust-context filter for confidence='high' on Stub
+  # callers
+```
+
+After the rule lands and the sweep re-runs, `ActivityStarter.execute()`
+should appear as a catalog row reachable from
+`startNextMatchingActivity`, the path-graph captures the path, and the
+branch (e) gate suppression converts the FAIL to PASS.
+
+**Effort:** ~half-day to draft the rule + run sweep + re-validate.
+Expect a moderate rise in CT1 candidate count (every `execute()` on a
+builder is a candidate sink) — the classifier prompt will need a
+tightening pass to keep the bar at "Stub method writes execution
+authority across a UID boundary via a Builder pattern".
+
+---
+
+## CT1 path-problem caveat (kept for reference)
+
+PR 4.6 originally hit a *call-graph artefact* problem where the
+function-level diff misreported multi-entry sinks. PR 4.6.1 fixes that
+by converting CT1 to `@kind path-problem` and threading
+per-(entry, sink) granularity through the validate harness
+(`_paths_at_sink_file` + `_pre_only_paths`). Verified on 3 CVEs that
+flipped from "function-level lucky" to "explicit pre-only-path".
+The artefact described in the original PR 4.6 sign-off note above is
+resolved.
 
 ---
 
