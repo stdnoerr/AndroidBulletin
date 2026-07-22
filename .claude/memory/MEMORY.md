@@ -1,0 +1,8 @@
+- [User role and role split](user_role.md) — kernelcide writes no code in /home/stdnoerr/VR/AndroidBulletin; another agent implements
+- [Never modify design to make held-out CVE pass](feedback_no_held_out_driven_design.md) — the textbook overfitting move; flagged the concern, violated it in the same conversation
+- [Don't preformat agent messages for unapproved calibration changes](feedback_dont_preformat_unapproved_agent_messages.md) — directional musing isn't approval; two-step protocol
+- [Verify the artifact before ANY technical claim](feedback_verify_before_any_technical_claim.md) — generalized rule; cost real time across PR 4 cycles
+- [Verify patch + lines before any gate-shape claim](feedback_verify_patches_before_briefs.md) — specific instance of the above for briefs
+- [Catalog assignment is by the gated op, not the patch file path](feedback_catalog_by_gated_op.md) — same mistake class as above, different axis
+- [AndroidBulletin pipeline state](project_androidbulletin.md) — multi-catalog architecture (Q1 + SM1 + CT1), calibration methodology, FOLLOWUP tracking
+- [AndroidBulletin key file locations](reference_androidbulletin_paths.md) — briefs dir, smoke reports, litmus manifest, cached patches
